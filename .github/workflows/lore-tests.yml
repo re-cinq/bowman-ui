@@ -38,25 +38,33 @@
 # and the delta is selected from `git diff --name-status
 # <ingested commit>..HEAD`, which needs the work tree.
 # Issue 166: --post therefore runs in the same job as the repository's own test
-# commands, so the token is bound on main only - code that reaches main has been
-# reviewed, a fork's pull request carries no secrets at all, and a same-repo
-# pull request author already has write access. A manual run from main binds it
-# too and posts with --full: the whole report plus every tracked path, which is
-# what clears the graph's rows for tests and files that have gone. A manual run
-# from any other branch binds nothing and posts nothing, like a pull request. A
-# pull request runs the binary with no token, no endpoint and no --post: it
-# still proves the manifest and the test-command scripts work, and its report is
-# uploaded as an artifact instead of posted. Posting one would in fact corrupt
-# the graph - a pull_request checkout is detached, so the report names branch
-# "HEAD", which lore-api reads as "not a branch" and projects into main's graph,
-# advancing main's ingested-commit pointer to a merge ref that exists nowhere.
-# What the single job costs: LORE_INGEST_TOKEN is lore-api's legacy token, which
-# resolves to every scope - admin included - with no database lookup, and the
-# binary runs each test command through `sh -c` with its own environment
-# inherited. So on a push that credential is readable by the build and by all
-# of the per-file runs, which means by the dependency tree at RUN time, where
-# `npm ci --ignore-scripts` does not reach. A repo-scoped token carrying
-# read+write would close that: the ingest route asks for write alone.
+# commands, so what lets it post is bound on main only - code that reaches main
+# has been reviewed. The binary authenticates with a GitHub Actions identity
+# token it asks GitHub for itself (LORE_CI_AUTH: identity, as lore-ingest.yml's
+# graph job does); the LORE_INGEST_TOKEN repository secret is read nowhere. A
+# manual run from main binds the switch and the endpoint too and posts with
+# --full: the whole report plus every tracked path, which is what clears the
+# graph's rows for tests and files that have gone. A manual run from any other
+# branch binds nothing and posts nothing, like a pull request. A pull request
+# runs the binary with no identity switch, no endpoint and no --post: it still
+# proves the manifest and the test-command scripts work, and its report is
+# uploaded as an artifact instead of posted. Lore takes a test report under an
+# identity token from a run on the default branch only, so a post from a pull
+# request would be refused; one that got through would corrupt the graph - a
+# pull_request checkout is detached, so the report names branch "HEAD", which
+# lore-api reads as "not a branch" and projects into main's graph, advancing
+# main's ingested-commit pointer to a merge ref that exists nowhere.
+# What the single job costs: `permissions` cannot be gated on the event, so
+# id-token: write holds for every run of this workflow, and the binary runs each
+# test command through `sh -c` with its own environment inherited. So the build
+# and all of the per-file runs can ask GitHub for an identity token, which means
+# the dependency tree at RUN time, where `npm ci --ignore-scripts` does not
+# reach - on a same-repository pull request as well as on main (a fork's pull
+# request is issued none). What bounds it: such a token is short-lived and
+# names the run it was issued to - repository, ref and event - and a report is
+# accepted from the default branch only, so one minted on a pull request posts
+# nothing. The stored token this replaces resolved to every scope, admin
+# included, and did not expire.
 # The node install asks for the build (`build: "true"`, as ci.yml's consumer and
 # rsc jobs do) so dist/ exists before the binary starts. The binary runs the
 # manifest's `run` command over four files at a time and that command builds
@@ -86,8 +94,11 @@ concurrency:
   group: lore-tests-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# id-token: write lets a run ask GitHub for the identity token the binary posts
+# with; from the repository the job reads only.
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   lore-tests-vitest:
@@ -149,7 +160,7 @@ jobs:
         shell: bash
         env:
           LORE_API_URL: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && (secrets.LORE_INGEST_URL || vars.LORE_INGEST_URL) || '' }}
-          LORE_INGEST_TOKEN: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && secrets.LORE_INGEST_TOKEN || '' }}
+          LORE_CI_AUTH: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && 'identity' || '' }}
           # The binary's per-command default is 120s, which a cold runner can
           # exceed on the list command or a per-file run - and under
           # coverage_format lcov a timed-out run is reported as a FAILING
@@ -161,8 +172,10 @@ jobs:
             FULL="--full"
           fi
           if [ "${GITHUB_EVENT_NAME}" = "push" ] || [ -n "${FULL}" ]; then
-            if [ -z "${LORE_API_URL}" ] || [ -z "${LORE_INGEST_TOKEN}" ]; then
-              echo "::error::LORE_API_URL or LORE_INGEST_TOKEN is not configured - Lore test ingest skipped"
+            # The identity token's audience is the address posted to, so an
+            # unset one stops the step here, before the binary asks for a token.
+            if [ -z "${LORE_API_URL}" ]; then
+              echo "::error::LORE_API_URL is not configured - Lore test ingest skipped"
               exit 1
             fi
             if ! ./lore-code-trace --post ${FULL}; then

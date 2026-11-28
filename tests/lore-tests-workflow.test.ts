@@ -59,7 +59,7 @@ const reportGate = "if: always() && steps.run.outputs.report == 'true'";
 const postsFromMain =
   "(github.event_name == 'push' || " +
   "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))";
-const tokenBinding = `LORE_INGEST_TOKEN: \${{ ${postsFromMain} && secrets.LORE_INGEST_TOKEN || '' }}`;
+const identityBinding = `LORE_CI_AUTH: \${{ ${postsFromMain} && 'identity' || '' }}`;
 const endpointBinding =
   `LORE_API_URL: \${{ ${postsFromMain} && ` +
   "(secrets.LORE_INGEST_URL || vars.LORE_INGEST_URL) || '' }}";
@@ -222,10 +222,12 @@ describe("lore-tests.yml triggers and wiring", () => {
     expect(steps).toHaveLength(5);
   });
 
-  it("grants contents: read, and serialises a ref's runs without cancelling main's", () => {
-    // The trailing blank line closes the block: id-token or pull-requests
-    // write would otherwise ride under it.
-    expect(workflow).toContain("\npermissions:\n  contents: read\n\n");
+  it("grants contents: read and id-token: write alone, and serialises a ref's runs without cancelling main's", () => {
+    // id-token: write is what lets the binary ask GitHub for the identity
+    // token it posts with. The trailing blank line closes the block:
+    // pull-requests or contents write would otherwise ride under it.
+    expect(workflow).toContain("\npermissions:\n  contents: read\n  id-token: write\n\n");
+    expect(workflowBody.match(/^ *permissions:/gm)).toHaveLength(1);
     expect(workflow).toContain(
       "\nconcurrency:\n  group: lore-tests-${{ github.ref }}\n" +
         "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}\n"
@@ -279,33 +281,34 @@ describe("lore-tests.yml ingest sink", () => {
   });
 });
 
-describe("lore-tests.yml token scoping (issue 166)", () => {
-  it("binds the token and the endpoint on a push or a manual run from main only, in the suite step alone", () => {
-    expect(workflowBody.split(tokenBinding)).toHaveLength(2);
+describe("lore-tests.yml identity scoping (issue 166)", () => {
+  it("binds the identity switch and the endpoint on a push or a manual run from main only, in the suite step alone", () => {
+    expect(workflowBody.split(identityBinding)).toHaveLength(2);
     expect(workflowBody.split(endpointBinding)).toHaveLength(2);
-    expect(runStep).toContain(tokenBinding);
+    expect(runStep).toContain(identityBinding);
     expect(runStep).toContain(endpointBinding);
     // No OTHER step may name either, however it binds them - the install step
     // runs the repository's build, and a pull request reaches it too.
-    expect(stepsMentioning("LORE_INGEST_TOKEN")).toEqual([runStep]);
+    expect(stepsMentioning("LORE_CI_AUTH")).toEqual([runStep]);
     expect(stepsMentioning("LORE_API_URL")).toEqual([runStep]);
     expect(stepsMentioning("env:")).toEqual([fetchStep, runStep]);
   });
 
   it("reads these secrets and no others, under these names and no others", () => {
     // The gated bindings being present says nothing about what rides beside
-    // them: a second secret under any other name - or toJSON(secrets) whole -
-    // is the same leak, since the binary runs the repository's test commands
-    // in this step. Both sets are closed.
+    // them: a secret under any other name - or toJSON(secrets) whole - is a
+    // leak, since the binary runs the repository's test commands in this
+    // step. Both sets are closed, and the stored ingest token is in neither:
+    // the binary posts with an identity token it asks GitHub for.
     expect(workflowBody.match(/secrets[.[]\w*/g)).toEqual([
       "secrets.LORE_INGEST_URL",
       "secrets.LORE_INGEST_URL",
-      "secrets.LORE_INGEST_TOKEN",
     ]);
+    expect(workflowBody).not.toContain("LORE_INGEST_TOKEN");
     expect(workflowBody).not.toContain("toJSON");
     expect(runStep.match(/^ {10}[\w-]+ *:/gm)).toEqual([
       "          LORE_API_URL:",
-      "          LORE_INGEST_TOKEN:",
+      "          LORE_CI_AUTH:",
       "          LORE_TRACE_TIMEOUT_MS:",
     ]);
   });
@@ -314,10 +317,12 @@ describe("lore-tests.yml token scoping (issue 166)", () => {
     expect(runStep).toContain('\n          LORE_TRACE_TIMEOUT_MS: "600000"\n');
   });
 
-  it("echoes nothing and traces nothing, so no channel carries the token", () => {
+  it("echoes nothing and traces nothing, and never handles the identity token itself", () => {
     expect(suiteRunBlock).not.toMatch(/set -[a-z]*x/);
     expect(suiteRunBlock).not.toContain("GITHUB_STEP_SUMMARY");
-    expect(suiteRunBlock).not.toMatch(/^ *(echo|printf).*\$\{?LORE_INGEST_TOKEN/m);
+    // The binary asks GitHub for the token and holds it: no script here names
+    // the request token or its URL, so none can print either.
+    expect(workflowBody).not.toContain("ACTIONS_ID_TOKEN_REQUEST");
     // The gate is the literal events, not their complement: another trigger must
     // not quietly inherit the path that posts.
     expect(suiteRunBlock).toContain(
@@ -432,7 +437,6 @@ describe("lore-tests.yml fetch step", () => {
 
 const report = { commit: "0123abc", branch: "feature/example", tests: [], results: [] };
 const reportJson = `${JSON.stringify(report)}\n`;
-const token = "example-ingest-token-0123456789";
 
 const runSuite = (traceExit: number, env: Record<string, string>, stdout: string = reportJson) => {
   // Appended, never truncated: with `>` only the LAST invocation survives, so a
@@ -440,7 +444,7 @@ const runSuite = (traceExit: number, env: Record<string, string>, stdout: string
   // as the only one.
   const traceStub = `#!/usr/bin/env bash
 printf 'call:%s\\n' "$*" >> trace-calls
-printf 'LORE_API_URL=%s LORE_INGEST_TOKEN=%s\\n' "\${LORE_API_URL:-}" "\${LORE_INGEST_TOKEN:-}" >> trace-env
+printf 'LORE_API_URL=%s LORE_CI_AUTH=%s\\n' "\${LORE_API_URL:-}" "\${LORE_CI_AUTH:-}" >> trace-env
 echo "[lore-code-trace] running" >&2
 printf '%s' '${stdout}'
 exit ${traceExit}
@@ -449,7 +453,7 @@ exit ${traceExit}
     prefix: "lore-tests-suite-",
     script: suiteRunBlock,
     stubs: { "lore-code-trace": traceStub },
-    env: { LORE_API_URL: "https://lore-api.example.test", LORE_INGEST_TOKEN: token, ...env },
+    env: { LORE_API_URL: "https://lore-api.example.test", LORE_CI_AUTH: "identity", ...env },
   });
   const read = (name: string): string | null => {
     const path = join(workDir, name);
@@ -476,10 +480,7 @@ describe("lore-tests.yml suite step on a push", () => {
     expect(result.stdout).not.toMatch(/::(warning|error)::/);
     expect(result.stderr).toContain("[lore-code-trace] running");
     expect(traceCalls).toBe("call:--post\n");
-    expect(result.stdout + result.stderr).not.toContain(token);
-    expect(traceEnv).toBe(
-      `LORE_API_URL=https://lore-api.example.test LORE_INGEST_TOKEN=${token}\n`
-    );
+    expect(traceEnv).toBe("LORE_API_URL=https://lore-api.example.test LORE_CI_AUTH=identity\n");
     expect(reportFile).toBeNull();
     expect(output).toBe("");
   });
@@ -496,16 +497,20 @@ describe("lore-tests.yml suite step on a push", () => {
     const { result, traceCalls } = runSuite(0, { ...push, LORE_API_URL: "" });
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toMatch(/^::error::LORE_API_URL or LORE_INGEST_TOKEN is not configured/m);
+    expect(result.stdout).toMatch(/^::error::LORE_API_URL is not configured/m);
     expect(traceCalls).toBeNull();
   });
 
-  it("errors and exits 1 without running the binary when LORE_INGEST_TOKEN is empty", () => {
-    const { result, traceCalls } = runSuite(0, { ...push, LORE_INGEST_TOKEN: "" });
+  // No guard of the step's own stands in for the old "token is not set" one:
+  // a run that posts without the identity switch is refused by the binary,
+  // and that failure is reported like any other failed post.
+  it("errors and exits 1 when the binary refuses to post without the identity switch", () => {
+    const { result, traceCalls, traceEnv } = runSuite(1, { ...push, LORE_CI_AUTH: "" });
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toMatch(/^::error::LORE_API_URL or LORE_INGEST_TOKEN is not configured/m);
-    expect(traceCalls).toBeNull();
+    expect(result.stdout).toMatch(/^::error::Lore test run or ingest failed/m);
+    expect(traceCalls).toBe("call:--post\n");
+    expect(traceEnv).toBe("LORE_API_URL=https://lore-api.example.test LORE_CI_AUTH=\n");
   });
 });
 
@@ -524,17 +529,17 @@ describe("lore-tests.yml suite step on a manual run", () => {
     });
   });
 
-  it("errors and exits 1 without running the binary from main when LORE_INGEST_TOKEN is empty", () => {
-    const { result, traceCalls } = runSuite(0, { ...fromMain, LORE_INGEST_TOKEN: "" });
+  it("errors and exits 1 without running the binary from main when LORE_API_URL is empty", () => {
+    const { result, traceCalls } = runSuite(0, { ...fromMain, LORE_API_URL: "" });
 
     expect({ status: result.status, traceCalls }).toEqual({ status: 1, traceCalls: null });
   });
 
-  it("posts nothing from another branch even when the token leaks into the environment", () => {
+  it("posts nothing from another branch even when the identity switch leaks into the environment", () => {
     const { result, output, traceCalls } = runSuite(0, {
       ...manual,
       GITHUB_REF: "refs/heads/feat/x",
-      LORE_INGEST_TOKEN: token,
+      LORE_CI_AUTH: "identity",
     });
 
     expect({ status: result.status, traceCalls, output }).toEqual({
@@ -546,7 +551,7 @@ describe("lore-tests.yml suite step on a manual run", () => {
 });
 
 describe("lore-tests.yml suite step on a pull_request", () => {
-  const pull = { GITHUB_EVENT_NAME: "pull_request", LORE_API_URL: "", LORE_INGEST_TOKEN: "" };
+  const pull = { GITHUB_EVENT_NAME: "pull_request", LORE_API_URL: "", LORE_CI_AUTH: "" };
 
   it("runs the binary without --post and keeps its stdout as the report", () => {
     const { result, output, reportFile, traceCalls, traceEnv } = runSuite(0, pull);
@@ -554,7 +559,7 @@ describe("lore-tests.yml suite step on a pull_request", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).not.toMatch(/::(warning|error)::/);
     expect(traceCalls).toBe("call:\n");
-    expect(traceEnv).toBe("LORE_API_URL= LORE_INGEST_TOKEN=\n");
+    expect(traceEnv).toBe("LORE_API_URL= LORE_CI_AUTH=\n");
     expect(reportFile).toBe(reportJson);
     expect(output).toBe("report=true\n");
   });
@@ -577,10 +582,10 @@ describe("lore-tests.yml suite step on a pull_request", () => {
     expect(reportFile).toBe("");
   });
 
-  it("posts nothing even when the token leaks into the environment", () => {
+  it("posts nothing even when the identity switch leaks into the environment", () => {
     const { result, output, traceCalls } = runSuite(0, {
       GITHUB_EVENT_NAME: "pull_request",
-      LORE_INGEST_TOKEN: token,
+      LORE_CI_AUTH: "identity",
     });
 
     expect(result.status).toBe(0);
