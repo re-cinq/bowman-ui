@@ -54,17 +54,21 @@
 # pull_request checkout is detached, so the report names branch "HEAD", which
 # lore-api reads as "not a branch" and projects into main's graph, advancing
 # main's ingested-commit pointer to a merge ref that exists nowhere.
-# What the single job costs: `permissions` cannot be gated on the event, so
-# id-token: write holds for every run of this workflow, and the binary runs each
-# test command through `sh -c` with its own environment inherited. So the build
-# and all of the per-file runs can ask GitHub for an identity token, which means
-# the dependency tree at RUN time, where `npm ci --ignore-scripts` does not
-# reach - on a same-repository pull request as well as on main (a fork's pull
-# request is issued none). What bounds it: such a token is short-lived and
-# names the run it was issued to - repository, ref and event - and a report is
-# accepted from the default branch only, so one minted on a pull request posts
-# nothing. The stored token this replaces resolved to every scope, admin
-# included, and did not expire.
+# The steps are written once and run by one of two jobs, never both: a pull
+# request, or a manual run from a branch, runs them in lore-tests-vitest under
+# the workflow's contents: read; a push to main, or a manual run from main,
+# runs them in lore-tests-post, the only job granted id-token: write.
+# `permissions` cannot be gated on the event inside one job, and the binary runs
+# the tests and posts in one command, so the grant is a job of its own rather
+# than a step's. A pull request's code - its build, its test commands, the
+# dependency tree at RUN time, where `npm ci --ignore-scripts` does not reach -
+# therefore never runs where an identity token can be asked for.
+# What that still costs: on main the build and all of the per-file runs share
+# the posting job, because the binary runs each test command through `sh -c`
+# with its own environment inherited, so they can ask GitHub for an identity
+# token too. What bounds it: that code has been reviewed, and such a token is
+# short-lived and names the run it was issued to. The stored token this replaces
+# resolved to every scope, admin included, and did not expire.
 # The node install asks for the build (`build: "true"`, as ci.yml's consumer and
 # rsc jobs do) so dist/ exists before the binary starts. The binary runs the
 # manifest's `run` command over four files at a time and that command builds
@@ -94,14 +98,13 @@ concurrency:
   group: lore-tests-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# id-token: write lets a run ask GitHub for the identity token the binary posts
-# with; from the repository the job reads only.
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   lore-tests-vitest:
+    # Every run that posts nothing. It cannot ask for an identity token.
+    if: ${{ !(github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     # The bound on LORE_TRACE_TIMEOUT_MS below: 73 test files at four at a time
     # could otherwise stall for hours against GitHub's 360-minute default, and
@@ -110,7 +113,7 @@ jobs:
     # unreachable state, post a full nine-chunk ingest, so the headroom is for
     # that, not for the suite.
     timeout-minutes: 90
-    steps:
+    steps: &suite-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The delta is diffed from the commit Lore last ingested, which a
@@ -199,3 +202,15 @@ jobs:
           path: lore-test-report.json
           retention-days: 1
           overwrite: true
+
+  # The same steps for the runs that post. id-token: write is granted here and
+  # nowhere else: it lets the binary ask GitHub for the identity token it posts
+  # with, and no pull request reaches this job.
+  lore-tests-post:
+    if: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps: *suite-steps

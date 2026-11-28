@@ -26,7 +26,13 @@ const jobsBlock = sliceFrom("\njobs:\n");
 // and the token, so a header chunk would satisfy the step assertions below.
 // What that drops is the job's OWN keys, which is where an ungated `env:`
 // would sit, so jobHeader keeps them in view.
-const [jobHeader, ...steps] = jobsBlock.split(/\n(?= {6}- )/);
+// The steps are written once, under the first job; the posting job after it
+// only aliases them, so it is cut off before the split and pinned whole below.
+const postJobMarker = "\n  # The same steps for the runs that post.";
+const postJob = sliceFrom(postJobMarker);
+const [jobHeader, ...steps] = jobsBlock
+  .slice(0, jobsBlock.indexOf(postJobMarker))
+  .split(/\n(?= {6}- )/);
 
 const stepContaining = (needle: string): string => {
   const step = steps.find((chunk) => chunk.includes(needle));
@@ -215,6 +221,7 @@ describe("lore-tests.yml triggers and wiring", () => {
       "jobs:",
     ]);
     expect(jobHeader.match(/^ {4}[\w-]+ *:/gm)).toEqual([
+      "    if:",
       "    runs-on:",
       "    timeout-minutes:",
       "    steps:",
@@ -222,12 +229,10 @@ describe("lore-tests.yml triggers and wiring", () => {
     expect(steps).toHaveLength(5);
   });
 
-  it("grants contents: read and id-token: write alone, and serialises a ref's runs without cancelling main's", () => {
-    // id-token: write is what lets the binary ask GitHub for the identity
-    // token it posts with. The trailing blank line closes the block:
-    // pull-requests or contents write would otherwise ride under it.
-    expect(workflow).toContain("\npermissions:\n  contents: read\n  id-token: write\n\n");
-    expect(workflowBody.match(/^ *permissions:/gm)).toHaveLength(1);
+  it("grants contents: read, and serialises a ref's runs without cancelling main's", () => {
+    // The trailing blank line closes the block: id-token or pull-requests
+    // write would otherwise ride under it, and reach a pull request's run.
+    expect(workflow).toContain("\npermissions:\n  contents: read\n\n");
     expect(workflow).toContain(
       "\nconcurrency:\n  group: lore-tests-${{ github.ref }}\n" +
         "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}\n"
@@ -275,9 +280,39 @@ describe("lore-tests.yml ingest sink", () => {
   });
 
   it("runs the whole ingest in one job, so the delta sees the work tree", () => {
-    expect(jobsBlock.match(/^ {2}[\w-]+:$/gm)).toEqual(["  lore-tests-vitest:"]);
+    // Two jobs, but a run takes exactly one of them: neither hands anything to
+    // the other.
+    expect(jobsBlock.match(/^ {2}[\w-]+:$/gm)).toEqual([
+      "  lore-tests-vitest:",
+      "  lore-tests-post:",
+    ]);
     expect(workflowBody).not.toContain("needs:");
     expect(workflowBody).not.toContain("download-artifact");
+  });
+});
+
+describe("lore-tests.yml identity grant", () => {
+  it("runs a pull request, and a manual run off main, in the job that holds no grant", () => {
+    expect(jobHeader).toContain(`\n    if: \${{ !${postsFromMain} }}\n`);
+    expect(jobHeader).toContain("\n    steps: &suite-steps");
+    expect(jobHeader).not.toContain("permissions");
+    expect(jobHeader).not.toContain("id-token");
+  });
+
+  it("grants id-token: write to the posting job alone, which runs the same steps from main only", () => {
+    // Whole, so nothing rides beside it: the job is its gate, its grant and
+    // an alias of the steps above, and a second grant anywhere would be a
+    // third `permissions:` or a second `id-token:`.
+    expect(postJob.replace(/^ *#.*\n/gm, "")).toBe(
+      "\n  lore-tests-post:\n" +
+        `    if: \${{ ${postsFromMain} }}\n` +
+        "    permissions:\n      contents: read\n      id-token: write\n" +
+        "    runs-on: ubuntu-latest\n" +
+        "    timeout-minutes: 90\n" +
+        "    steps: *suite-steps\n"
+    );
+    expect(workflowBody.match(/^ *permissions:/gm)).toHaveLength(2);
+    expect(workflowBody.match(/^ *id-token:/gm)).toHaveLength(1);
   });
 });
 
