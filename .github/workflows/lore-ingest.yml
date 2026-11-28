@@ -1,4 +1,4 @@
-# lore-ingest-version: 9
+# lore-ingest-version: 11
 # The curl hardening (auth-file token, status handling, body prefixing) lives in
 # scripts/lore-post.sh, shared by the ingest job below. See issue #38.
 # LORE_INGEST_URL is a repository secret, not a variable, although it holds no
@@ -21,6 +21,13 @@
 # in push order, so it stays. The fetch runs curl without -S, unlike the
 # template: curl's error for a failed connection names the bare host, which the
 # mask on the secret's full URL does not cover. A template regen must keep both.
+# Version 11 of the template authenticates with a GitHub Actions identity token
+# instead of the LORE_INGEST_TOKEN repository secret, and that is all this file
+# takes from it: the ingest step asks GitHub for a token whose audience is the
+# Lore address it posts to and hands it to scripts/lore-post.sh, and
+# lore-code-trace asks for its own (LORE_CI_AUTH: identity). The template's
+# manual workflow_dispatch trigger is not taken: the changed-files step reads a
+# push's before..after, which a dispatch does not have.
 name: Lore Context Ingest
 
 on:
@@ -51,8 +58,11 @@ concurrency:
 # actions/checkout fetches with github.token even with persist-credentials
 # false, and on a public repo contents: read grants nothing anonymous access
 # lacks, so this is the sibling workflows' floor rather than `{}`.
+# id-token: write lets a job ask GitHub for the identity token it presents to
+# Lore; it grants no access to this repository.
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   ingest:
@@ -91,11 +101,32 @@ jobs:
       - name: Notify Lore to ingest
         if: steps.changes.outputs.files != '[]'
         env:
-          LORE_INGEST_TOKEN: ${{ secrets.LORE_INGEST_TOKEN }}
           LORE_INGEST_URL: ${{ secrets.LORE_INGEST_URL }}
           FILES: ${{ steps.changes.outputs.files }}
         run: |
-          bash scripts/lore-post.sh /api/ingest \
+          # The identity token's audience is the address posted to, so an unset
+          # URL has to stop the step here, before the token is asked for.
+          if [ -z "${LORE_INGEST_URL}" ]; then
+            echo "::error::LORE_INGEST_URL repository secret is not set - context was NOT ingested"
+            exit 1
+          fi
+          # GitHub vouches for this run: trade its request token for an
+          # identity token whose audience is this install's address.
+          OIDC_RESPONSE=$(curl -fsS --get \
+            -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            --data-urlencode "audience=${LORE_INGEST_URL}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}") || {
+            echo "::error::GitHub did not issue an identity token (is id-token: write granted?) - context was NOT ingested"
+            exit 1
+          }
+          LORE_IDENTITY_TOKEN=$(printf '%s' "${OIDC_RESPONSE}" | jq -r '.value // empty')
+          if [ -z "${LORE_IDENTITY_TOKEN}" ]; then
+            echo "::error::GitHub's identity token response held no token - context was NOT ingested"
+            exit 1
+          fi
+          # lore-post.sh reads its bearer from LORE_INGEST_TOKEN: the identity
+          # token is handed over under that name, for this one command only.
+          LORE_INGEST_TOKEN="${LORE_IDENTITY_TOKEN}" bash scripts/lore-post.sh /api/ingest \
             "{\"files\": ${FILES}, \"repo\": \"${{ github.repository }}\", \"commit\": \"${{ github.sha }}\"}" \
             "context was NOT ingested"
 
@@ -115,19 +146,12 @@ jobs:
 
       - name: Fetch lore-code-trace
         env:
-          LORE_INGEST_TOKEN: ${{ secrets.LORE_INGEST_TOKEN }}
           LORE_INGEST_URL: ${{ secrets.LORE_INGEST_URL }}
         run: |
           # Misconfiguration (unset URL) is a hard error - a missing var must
           # never silently fall back and report success.
           if [ -z "${LORE_INGEST_URL}" ]; then
             echo "::error::LORE_INGEST_URL repository secret is not set - specs and ADRs were NOT projected"
-            exit 1
-          fi
-          # Same class of misconfiguration: an unset token means every POST is
-          # rejected with 401, which must never pass as a green run.
-          if [ -z "${LORE_INGEST_TOKEN}" ]; then
-            echo "::error::LORE_INGEST_TOKEN repository secret is not set - specs and ADRs were NOT projected"
             exit 1
           fi
           # The binary that posts the delta is served by Lore itself, so it
@@ -155,7 +179,7 @@ jobs:
       - name: Project specs and ADRs into the graph
         if: hashFiles('lore-code-trace') != ''
         env:
-          LORE_INGEST_TOKEN: ${{ secrets.LORE_INGEST_TOKEN }}
+          LORE_CI_AUTH: identity
           LORE_API_URL: ${{ secrets.LORE_INGEST_URL }}
         run: |
           # A binary older than the docs subcommand ignores the argument and
