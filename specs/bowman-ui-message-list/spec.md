@@ -194,13 +194,16 @@ default ([validated by labels with only aiDisclosure resolves every other label 
 ## Layout
 
 The root is `flex min-h-0 flex-1 flex-col` and the region
-`relative overflow-y-auto` with a `max-w-3xl` column at `gap-6` rhythm. Without
+`overflow-y-auto` with a `max-w-3xl` column at `gap-6` rhythm. Without
 `min-h-0` a flex child never shrinks and the region never scrolls, so the
 parent must be a bounded flex column - recorded as docs/design-notes.md's
 `## Layout` section, the note every consumer reads before mounting the
-list. The `relative` class gives the scroll region a containing block for
-its absolutely positioned `bowman-sr-only` descendants; without it, those
-hidden labels extend past the scroll boundary and lengthen the page
+list.
+
+The region also carries `relative`, so it is the containing block of its
+absolutely positioned `bowman-sr-only` descendants and clips them: a
+transcript longer than the region, whose links open in a new tab, scrolls
+inside it and the page does not scroll
 ([validated by the scroll region is relatively positioned so its sr-only descendants stay clipped inside it @fd5d1c38](../../tests/ChatMessageList.test.tsx#L965),
 [validated by a transcript whose links open in a new tab scrolls inside its region, and the page does not scroll @d3edb039](../../examples/chat-demo/tests/page-scroll.spec.ts#L68)).
 
