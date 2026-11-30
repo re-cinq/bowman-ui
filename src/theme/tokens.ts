@@ -1,9 +1,9 @@
 // Every class string names one --bowman-* token with its fallback (docs/design-notes.md § Theming); internal, not exported from the barrel.
 export const ACCENT_BG =
-  "bg-(--bowman-accent,var(--color-blue-500)) dark:bg-(--bowman-accent-dark,var(--color-blue-600))";
+  "bg-(--bowman-accent,var(--color-blue-600)) dark:bg-(--bowman-accent-dark,var(--color-blue-600))";
 export const ACCENT_BG_HOVER =
-  "hover:bg-(--bowman-accent-hover,var(--color-blue-600)) dark:hover:bg-(--bowman-accent-hover-dark,var(--color-blue-500))";
-export const ACCENT_DOT = "bg-(--bowman-accent,var(--color-blue-500))";
+  "hover:bg-(--bowman-accent-hover,var(--color-blue-700)) dark:hover:bg-(--bowman-accent-hover-dark,var(--color-blue-700))";
+export const ACCENT_DOT = "bg-(--bowman-accent,var(--color-blue-600))";
 export const ACCENT_SOFT_SURFACE =
   "border-(--bowman-accent-border,var(--color-blue-200)) bg-(--bowman-accent-soft,var(--color-blue-50)) dark:border-(--bowman-accent-border-dark,var(--color-blue-800)) dark:bg-(--bowman-accent-soft-dark,var(--color-blue-950))";
 export const FOCUS_RING_COLOR =

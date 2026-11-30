@@ -29,10 +29,10 @@ export const expectTextOnAccent = (element: Element | null) => {
 
 export const expectPrimaryAccentFill = (element: Element | null) => {
   expect(element).toHaveClass(
-    "bg-(--bowman-accent,var(--color-blue-500))",
+    "bg-(--bowman-accent,var(--color-blue-600))",
     "dark:bg-(--bowman-accent-dark,var(--color-blue-600))",
-    "hover:bg-(--bowman-accent-hover,var(--color-blue-600))",
-    "dark:hover:bg-(--bowman-accent-hover-dark,var(--color-blue-500))"
+    "hover:bg-(--bowman-accent-hover,var(--color-blue-700))",
+    "dark:hover:bg-(--bowman-accent-hover-dark,var(--color-blue-700))"
   );
   expectTextOnAccent(element);
   expect(element).not.toHaveClass("bg-blue-500", "hover:bg-blue-600");
@@ -46,7 +46,7 @@ export const expectActiveRowBackground = (element: Element | null) => {
   );
 };
 
-export const ACCENT_DOT_SELECTOR = '[class~="bg-(--bowman-accent,var(--color-blue-500))"]';
+export const ACCENT_DOT_SELECTOR = '[class~="bg-(--bowman-accent,var(--color-blue-600))"]';
 
 const expectPair = (element: Element | null, light: string, dark: string, retired: string[]) => {
   expect(element).toHaveClass(light, dark);
@@ -222,7 +222,7 @@ export const expectDangerFill = (element: Element | null) => {
   );
   expect(element).not.toHaveClass(
     "text-(--bowman-text-on-accent,var(--color-white))",
-    "bg-(--bowman-accent,var(--color-blue-500))",
+    "bg-(--bowman-accent,var(--color-blue-600))",
     "bg-red-600",
     "text-white"
   );

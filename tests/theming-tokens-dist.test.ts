@@ -17,10 +17,10 @@ const builtComponents = (): string[] =>
     .map((name) => `${COMPONENTS_DIR}/${name}`);
 
 const EXPECTED_FALLBACKS: Record<string, string> = {
-  "--bowman-accent": "var(--color-blue-500)",
+  "--bowman-accent": "var(--color-blue-600)",
   "--bowman-accent-dark": "var(--color-blue-600)",
-  "--bowman-accent-hover": "var(--color-blue-600)",
-  "--bowman-accent-hover-dark": "var(--color-blue-500)",
+  "--bowman-accent-hover": "var(--color-blue-700)",
+  "--bowman-accent-hover-dark": "var(--color-blue-700)",
   "--bowman-accent-soft": "var(--color-blue-50)",
   "--bowman-accent-soft-dark": "var(--color-blue-950)",
   "--bowman-accent-border": "var(--color-blue-200)",

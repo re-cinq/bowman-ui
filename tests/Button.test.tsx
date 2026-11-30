@@ -105,7 +105,7 @@ describe("Button", () => {
       expectSurface(buttonOf());
       expectSurfaceHover(buttonOf());
       expectTextBody(buttonOf());
-      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-500))");
+      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-600))");
     });
 
     it('variant="ghost" reads --bowman-text-secondary, its hover reads --bowman-text-strong, beside --bowman-surface-hover with neither a border token nor the --bowman-accent background', () => {
@@ -115,7 +115,7 @@ describe("Button", () => {
       expectTextStrongHover(buttonOf());
       expectSurfaceHover(buttonOf());
       expect(buttonOf()).not.toHaveClass("border-(--bowman-border,var(--color-slate-200))");
-      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-500))");
+      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-600))");
     });
 
     it("every variant keeps focus:ring-2 ring-offset-2 beside the --bowman-focus-ring and --bowman-ring-offset colours and carries the disabled pair", () => {
