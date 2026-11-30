@@ -86,7 +86,8 @@ sentinel render with both labels set to sentinels
    including every `.bowman-sr-only` label in the scroll list - so the overflow
    container clips them and the document does not grow beyond the viewport
    ([validated by children render inside a wrapper carrying flex min-h-0 flex-1 flex-col overflow-y-auto, so an unsized child is the one that grows @cdab0c76](../../tests/AppSidebar.test.tsx#L221),
-   [validated by the children scroll region carries relative so position: absolute sr-only descendants are clipped by the overflow container, not the page](../../tests/AppSidebar.test.tsx#L236)).
+   [validated by the children scroll region carries relative so position: absolute sr-only descendants are clipped by the overflow container, not the page @5be8eea1](../../tests/AppSidebar.test.tsx#L236),
+   [validated by a conversation list longer than the sidebar scrolls inside the sidebar, and the page does not scroll @e1b39a33](../../examples/chat-demo/tests/page-scroll.spec.ts#L58)).
 
    The region owns its text colour: it reads `--bowman-text-body`, so
    plain-string children read on the dark surface instead of inheriting the

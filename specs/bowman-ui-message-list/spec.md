@@ -201,7 +201,8 @@ parent must be a bounded flex column - recorded as docs/design-notes.md's
 list. The `relative` class gives the scroll region a containing block for
 its absolutely positioned `bowman-sr-only` descendants; without it, those
 hidden labels extend past the scroll boundary and lengthen the page
-([validated by the scroll region is relatively positioned so its sr-only descendants stay clipped inside it](../../tests/ChatMessageList.test.tsx#L965)).
+([validated by the scroll region is relatively positioned so its sr-only descendants stay clipped inside it @fd5d1c38](../../tests/ChatMessageList.test.tsx#L965),
+[validated by a transcript whose links open in a new tab scrolls inside its region, and the page does not scroll @d3edb039](../../examples/chat-demo/tests/page-scroll.spec.ts#L68)).
 
 ## Mechanical invariants
 

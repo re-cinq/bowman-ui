@@ -298,8 +298,8 @@ alike, in `<div class="custom-theme">` and passes the theme's chainring mark (an
 SVG carrying `data-theme-mark="copperline"`) as `ChatMessageList`'s `assistantAvatar`, so the
 mark fills every assistant avatar circle
 ([validated by the sidebar names the theme and the chainring mark fills every assistant circle inside the wrapper alone @c2c3ffc6](../../examples/chat-demo/tests/theming.spec.ts#L440),
-[wrapper@4b44133d](../../examples/chat-demo/src/App.tsx#L241),
-[avatar@2e840c2c](../../examples/chat-demo/src/App.tsx#L210),
+[wrapper@4b44133d](../../examples/chat-demo/src/App.tsx#L249),
+[avatar@2e840c2c](../../examples/chat-demo/src/App.tsx#L218),
 [mark@39bde1a8](../../examples/chat-demo/src/themes.tsx#L25)). The Overview page
 (`?view=docs&component=overview`) gains a Theming section that renders `ChatMessage`,
 `ChatComposer` and `ConversationList` twice from one preview component,
