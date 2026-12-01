@@ -35,9 +35,9 @@ else, and its labels gain `card` and `cardUnavailable`
 [validated by draws describeCard's body for SHP-2026-000123 inside an article named Card @6971ec56](../../tests/ChatCard.test.tsx#L17),
 [validated by shows the cardUnavailable label and nothing from data when no describeCard is given @ea17ba82](../../tests/ChatCard.test.tsx#L25),
 [validated by rates card c1 up through onFeedback, presses that thumb and shows the notice @f32f8e6a](../../tests/ChatCard.test.tsx#L36),
-[validated by copy and both thumbs act without submitting the surrounding form](../../tests/ChatMessage.test.tsx#L244),
+[validated by copy and both thumbs act without submitting the surrounding form @3baa031f](../../tests/ChatMessage.test.tsx#L244),
 [validated by takes its three feedback labels' defaults from ChatMessage's @a8a66f46](../../tests/ChatCard.test.tsx#L97),
-[validated by names each card and its fallback from the list's labels and shows no thumbs with showFeedback false](../../tests/ChatMessageList.test.tsx#L1183)).
+[validated by names each card and its fallback from the list's labels and shows no thumbs with showFeedback false @0dcaf54e](../../tests/ChatMessageList.test.tsx#L1183)).
 
 ## Behaviour
 
