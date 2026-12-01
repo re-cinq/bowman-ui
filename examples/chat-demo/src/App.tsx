@@ -15,6 +15,7 @@ import {
   initialEntriesByConversation,
   type DemoEntry,
 } from "./fixtures";
+import { OverflowScreen, overflowPartOf } from "./OverflowScreen";
 import { resolveTheme, type DemoTheme } from "./themes";
 import { DocsApp } from "./docs/DocsApp";
 import { staticDemoNote } from "./staticDemoNote";
@@ -44,15 +45,22 @@ const settingsNavKey = "settings";
 // view. "&theme=copperline" - meaningful only with "?view=chat" - renders the
 // same chat fixture as the invented second company: wrapped in the class that
 // overrides the theming tokens, under its own name, with its own avatar mark;
-// an unknown value falls back to the default theme. Read once, at module scope,
-// from the URL the document was loaded with: the demo has no router and needs
-// none.
+// an unknown value falls back to the default theme. "?view=overflow-sidebar" and
+// "?view=overflow-transcript" are test-only too: a conversation list or a
+// transcript longer than the page, outside AppShell (see OverflowScreen.tsx).
+// Read once, at module scope, from the URL the document was loaded with: the
+// demo has no router and needs none.
 const query = new URLSearchParams(window.location.search);
 const chatRequested = query.get("view") === "chat";
+const overflowPart = overflowPartOf(query.get("view"));
 const requestedComponent = query.get("component");
 const requestedTheme = resolveTheme(query.get("theme"));
 
 export function App() {
+  if (overflowPart !== null) {
+    return <OverflowScreen part={overflowPart} />;
+  }
+
   return chatRequested ? (
     <ChatScreen theme={requestedTheme} />
   ) : (
