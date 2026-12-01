@@ -279,12 +279,18 @@ The one exception in shape is the ring offset, per docs/design-notes.md § Themi
    asked for a token there too; rejected because CSS Color 4 interpolates premultiplied, so the
    hue of a fully transparent stop is inert
    ([validated by the keyframe's 50% stop reads --bowman-accent-glow and --bowman-pulse-outline while its zero stop stays literal @c262fb68](../../tests/theming-tokens-dist.test.ts#L370)).
-4. **`--bowman-accent` falls back to blue-500 in light mode and blue-600 in dark, with the hover
-   pair the other way round.** The issue described the accent as "today blue-600"; the
-   components said otherwise, and the byte-for-byte rule forced the table to follow the code.
-   The rejected alternative was eight tokens, one name per role with a mode-specific fallback
-   on each side: a consumer could then set only one value per role without writing its own dark
-   selector ([validated by each token falls back to the same palette value at every site, matching the declared default @41c178c8](../../tests/theming-tokens-dist.test.ts#L353)).
+4. **`--bowman-accent` falls back to blue-600 in both modes, and `--bowman-accent-hover` and
+   `--bowman-accent-hover-dark` to blue-700, so white text on the fill and on its hover meets
+   WCAG 2.2 AA's 4.5:1 in both modes.** The extraction first copied the components byte for
+   byte: blue-500 in light mode and blue-600 in dark, with the hover pair the other way round.
+   Issue 417 moved them once axe found white text on the light fill below 4.5:1, and the accent
+   now pairs a fill with a darker hover in both modes, as the danger fill does. The rejected
+   alternative was eight tokens, one name per role with a mode-specific fallback on each side:
+   a consumer could then set only one value per role without writing its own dark selector
+   ([validated by each token falls back to the same palette value at every site, matching the declared default @41c178c8](../../tests/theming-tokens-dist.test.ts#L353),
+   [validated by @e7fcfaa5](../../examples/chat-demo/tests/accessibility.spec.ts#L123),
+   [validated by the dialog page's footer-save dialog, open with its primary button hovered, has no WCAG 2.2 AA violations @84ef6968](../../examples/chat-demo/tests/accessibility.spec.ts#L154),
+   [validated by white text on the accent fill measures 5.26:1 and on its hover 6.82:1 in both modes, above 4.5:1 @eff9190b](../../tests/palette-contrast.test.ts#L91)).
 
 ## The demo
 
@@ -388,7 +394,7 @@ to differ from the light shade, so a `dark:` variant that silently stopped apply
   inside the wrapper and none outside it
   ([validated by the sidebar names the theme and the chainring mark fills every assistant circle inside the wrapper alone @c2c3ffc6](../../examples/chat-demo/tests/theming.spec.ts#L440)).
 - On the Overview page both previews render exactly once; the default preview's send button
-  equals the `--color-blue-500` probe, the custom preview's is the wrapper's `--bowman-accent`,
+  equals the `--color-blue-600` probe, the custom preview's is the wrapper's `--bowman-accent`,
   the two differ, and only the custom preview carries the mark
   ([validated by the two previews render the same send button in different colours @188283df](../../examples/chat-demo/tests/theming.spec.ts#L465)).
 - The previews' entry streams forever, so their circles need no polling window: the default

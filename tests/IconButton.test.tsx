@@ -87,7 +87,7 @@ describe("IconButton", () => {
       expectBorder(buttonOf());
       expectSurface(buttonOf());
       expectTextBody(buttonOf());
-      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-500))");
+      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-600))");
     });
 
     it('variant="primary" carries the --bowman-accent background and hover, --bowman-text-on-accent text and no border-slate-200', () => {
@@ -103,7 +103,7 @@ describe("IconButton", () => {
       expectSurfaceHover(buttonOf());
       expect(buttonOf()).not.toHaveClass("border");
       expect(buttonOf()).not.toHaveClass("border-(--bowman-border,var(--color-slate-200))");
-      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-500))");
+      expect(buttonOf()).not.toHaveClass("bg-(--bowman-accent,var(--color-blue-600))");
     });
 
     it("focus:ring-2 ring-offset-2 stay beside the --bowman-focus-ring and --bowman-ring-offset colours and the disabled pair is present", () => {

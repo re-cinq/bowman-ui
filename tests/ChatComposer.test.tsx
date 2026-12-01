@@ -323,10 +323,10 @@ describe("ChatComposer", () => {
       render(<ChatComposer onSubmit={vi.fn()} />);
 
       expect(sendButtonOf()).toHaveClass(
-        "bg-(--bowman-accent,var(--color-blue-500))",
+        "bg-(--bowman-accent,var(--color-blue-600))",
         "dark:bg-(--bowman-accent-dark,var(--color-blue-600))",
-        "hover:bg-(--bowman-accent-hover,var(--color-blue-600))",
-        "dark:hover:bg-(--bowman-accent-hover-dark,var(--color-blue-500))"
+        "hover:bg-(--bowman-accent-hover,var(--color-blue-700))",
+        "dark:hover:bg-(--bowman-accent-hover-dark,var(--color-blue-700))"
       );
       expect(sendButtonOf()).not.toHaveClass("bg-blue-500", "hover:bg-blue-600");
     });
