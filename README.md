@@ -271,7 +271,7 @@ entries
 />
 ```
 
-When a transcript holds more than one kind of card, give each its own accessible name with `describeCardName`; it receives the same `CardChatEntry` and returns a string or `undefined` to fall back to the `labels.card` default:
+When a transcript holds more than one kind of card, give each its own accessible name with `describeCardName`; it receives the same `CardChatEntry` and returns a string, or `undefined` or an empty string to fall back to the `labels.card` default:
 
 ```tsx
 <ChatMessageList

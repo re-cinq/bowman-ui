@@ -207,7 +207,7 @@ export const chatMessageListPropDocs = {
     type: "(entry: CardChatEntry) => string | undefined",
     required: false,
     description:
-      "The article's accessible name per card entry; falls back to labels.card when absent or when it returns undefined.",
+      "The article's accessible name per card entry; falls back to labels.card when absent or when it returns undefined or an empty string.",
   },
   showThinking: {
     type: "boolean",
@@ -273,7 +273,7 @@ export const chatCardPropDocs = {
     type: "(entry: CardChatEntry) => string | undefined",
     required: false,
     description:
-      "The article's accessible name for this entry; falls back to labels.card when absent or when it returns undefined.",
+      "The article's accessible name for this entry; falls back to labels.card when absent or when it returns undefined or an empty string.",
   },
   showFeedback: {
     type: "boolean",
