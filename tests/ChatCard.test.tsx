@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { ChatCard, defaultChatCardLabels } from "../src/index.js";
+import { ChatCard, defaultChatCardLabels, defaultChatMessageLabels } from "../src/index.js";
 import type { CardChatEntry } from "../src/index.js";
 
 const deliveryCard: CardChatEntry = {
@@ -92,5 +92,15 @@ describe("ChatCard", () => {
     expect(screen.getByRole("article", { name: "Leveringskort" })).toHaveTextContent(
       "Kortet kan ikke vises"
     );
+  });
+
+  it("takes its three feedback labels' defaults from ChatMessage's", () => {
+    const { feedbackPositive, feedbackNegative, feedbackNotice } = defaultChatCardLabels;
+
+    expect({ feedbackPositive, feedbackNegative, feedbackNotice }).toEqual({
+      feedbackPositive: defaultChatMessageLabels.feedbackPositive,
+      feedbackNegative: defaultChatMessageLabels.feedbackNegative,
+      feedbackNotice: defaultChatMessageLabels.feedbackNotice,
+    });
   });
 });
