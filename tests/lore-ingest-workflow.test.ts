@@ -225,21 +225,46 @@ describe("workflow wiring", () => {
     expect(runBlock).toContain("${{ github.sha }}");
   });
 
-  it("declares LORE_INGEST_URL and LORE_INGEST_TOKEN as secrets, and FILES, on the ingest step", () => {
+  it("declares LORE_INGEST_URL as a secret with no vars fallback, and FILES, on the ingest step", () => {
     const env = extractStepEnv("Notify Lore to ingest");
 
-    expect(env).toContain("LORE_INGEST_TOKEN: ${{ secrets.LORE_INGEST_TOKEN }}");
     expect(env).toContain("LORE_INGEST_URL: ${{ secrets.LORE_INGEST_URL }}");
     expect(env).toContain("FILES: ${{ steps.changes.outputs.files }}");
+    expect(env).not.toContain("vars.");
+  });
+
+  it("reads the LORE_INGEST_TOKEN repository secret nowhere", () => {
+    expect(workflow).not.toContain("secrets.LORE_INGEST_TOKEN");
+  });
+
+  it("asks GitHub for an identity token whose audience is the Lore address the step posts to", () => {
+    const runBlock = extractRunBlock("Notify Lore to ingest");
+
+    expect(runBlock).toContain('-H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}"');
+    expect(runBlock).toContain('--data-urlencode "audience=${LORE_INGEST_URL}"');
+    expect(runBlock).toContain('"${ACTIONS_ID_TOKEN_REQUEST_URL}"');
+  });
+
+  it("hands the identity token to scripts/lore-post.sh as its bearer", () => {
+    expect(extractRunBlock("Notify Lore to ingest")).toContain(
+      'LORE_INGEST_TOKEN="${LORE_IDENTITY_TOKEN}" bash scripts/lore-post.sh /api/ingest'
+    );
+  });
+
+  it("starts on a push only, the one event that carries before and after commits", () => {
+    const events = extractBlock("on:").filter((line) => /^ {2}\S/.test(line));
+
+    expect(events).toEqual(["  push:"]);
   });
 
   it("fetches lore-code-trace with a secret-only URL, no vars fallback", () => {
     const env = extractStepEnv("Fetch lore-code-trace");
     const runBlock = extractRunBlock("Fetch lore-code-trace");
 
-    expect(env).toContain("LORE_INGEST_TOKEN: ${{ secrets.LORE_INGEST_TOKEN }}");
     expect(env).toContain("LORE_INGEST_URL: ${{ secrets.LORE_INGEST_URL }}");
     expect(env).not.toContain("vars.");
+    expect(env).not.toContain("LORE_INGEST_TOKEN");
+    expect(runBlock).not.toContain("LORE_INGEST_TOKEN");
     expect(runBlock).toContain("/dist/lore-code-trace/");
     expect(runBlock).toContain("sha256sum -c -");
   });
@@ -250,6 +275,8 @@ describe("workflow wiring", () => {
 
     expect(env).toContain("LORE_API_URL: ${{ secrets.LORE_INGEST_URL }}");
     expect(env).not.toContain("vars.");
+    expect(env).toContain("LORE_CI_AUTH: identity");
+    expect(env).not.toContain("LORE_INGEST_TOKEN");
     expect(runBlock).toContain("./lore-code-trace docs --post");
     expect(runBlock).not.toContain("ingest-graph");
     expect(runBlock.indexOf("./lore-code-trace docs |")).toBeLessThan(
@@ -298,8 +325,8 @@ describe("workflow wiring", () => {
     ]);
   });
 
-  it("grants the workflow contents: read and nothing else", () => {
-    expect(extractBlock("permissions:")).toEqual(["  contents: read"]);
+  it("grants the workflow contents: read and id-token: write, and nothing else", () => {
+    expect(extractBlock("permissions:")).toEqual(["  contents: read", "  id-token: write"]);
   });
 
   it("pins every action to a 40-hex commit SHA with its version comment", () => {
@@ -310,6 +337,127 @@ describe("workflow wiring", () => {
     for (const line of uses) {
       expect(line).toMatch(/^\s+- uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
     }
+  });
+});
+
+describe("the ingest step's identity token", () => {
+  const script = extractRunBlock("Notify Lore to ingest")
+    .replace("${{ github.repository }}", "re-cinq/bowman-ui")
+    .replace("${{ github.sha }}", "f".repeat(40));
+
+  const identityCurlStub = `#!/usr/bin/env bash
+printf '%s\n' "$@" "--call-end--" >> "\${CURL_CALLS}"
+token_request=""
+out=""
+prev=""
+for arg in "$@"; do
+  if [ "$arg" = "--get" ]; then token_request="yes"; fi
+  if [ "$prev" = "-o" ]; then out="$arg"; fi
+  if [ "$prev" = "-H" ] && [ "\${arg#@}" != "$arg" ]; then cat "\${arg#@}" >> "\${CURL_HEADER_FILES}"; fi
+  prev="$arg"
+done
+if [ -n "$token_request" ]; then
+  printf '%s' "\${OIDC_STUB_BODY:-}"
+  exit "\${OIDC_STUB_EXIT:-0}"
+fi
+if [ -n "$out" ]; then : > "$out"; fi
+printf '%s' "\${CURL_STUB_STATUS:-200}"
+`;
+
+  const runIngestStep = (env: Record<string, string>) => {
+    const workDir = mkdtempSync(join(tmpdir(), "lore-ingest-identity-test-"));
+    const callsPath = join(workDir, "curl-calls");
+    const headerFilesPath = join(workDir, "curl-header-files");
+
+    writeFileSync(join(workDir, "curl"), identityCurlStub);
+    chmodSync(join(workDir, "curl"), 0o755);
+
+    const result = spawnSync("bash", ["-e", "-c", script], {
+      encoding: "utf8",
+      env: {
+        PATH: `${workDir}:${process.env.PATH}`,
+        TMPDIR: workDir,
+        CURL_CALLS: callsPath,
+        CURL_HEADER_FILES: headerFilesPath,
+        LORE_INGEST_URL: "https://lore-api.example.test",
+        ACTIONS_ID_TOKEN_REQUEST_URL: "https://token.example.test/issue",
+        ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request-token",
+        FILES: '["CLAUDE.md"]',
+        OIDC_STUB_BODY: '{"value":"identity-token"}',
+        ...env,
+      },
+    });
+    const calls = existsSync(callsPath)
+      ? readFileSync(callsPath, "utf8")
+          .split("--call-end--\n")
+          .filter((call) => call !== "")
+          .map((call) => call.trim().split("\n"))
+      : [];
+
+    return {
+      result,
+      calls,
+      headerFiles: existsSync(headerFilesPath) ? readFileSync(headerFilesPath, "utf8") : "",
+    };
+  };
+
+  it("trades the run's request token for an identity token and posts with it as the bearer", () => {
+    const { result, calls, headerFiles } = runIngestStep({});
+
+    expect(result.status).toBe(0);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toEqual([
+      "-fsS",
+      "--get",
+      "-H",
+      "Authorization: Bearer request-token",
+      "--data-urlencode",
+      "audience=https://lore-api.example.test",
+      "https://token.example.test/issue",
+    ]);
+    expect(calls[1]?.at(-1)).toBe("https://lore-api.example.test/api/ingest");
+    expect(calls[1]).toContain(
+      `{"files": ["CLAUDE.md"], "repo": "re-cinq/bowman-ui", "commit": "${"f".repeat(40)}"}`
+    );
+    expect(headerFiles).toBe("Authorization: Bearer identity-token\n");
+    expect(calls[1]?.join("\n")).not.toContain("identity-token");
+    expect(result.stdout).not.toContain("identity-token");
+  });
+
+  it("exits 1 with ::error and asks for no token when LORE_INGEST_URL is empty", () => {
+    const { result, calls } = runIngestStep({ LORE_INGEST_URL: "" });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("::error::LORE_INGEST_URL");
+    expect(result.stdout).toContain("context was NOT ingested");
+    expect(calls).toEqual([]);
+  });
+
+  it("exits 1 with ::error and posts nothing when GitHub does not issue an identity token", () => {
+    const { result, calls } = runIngestStep({ OIDC_STUB_EXIT: "22" });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      "::error::GitHub did not issue an identity token (is id-token: write granted?) - context was NOT ingested"
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it("exits 1 with ::error and posts nothing when the identity token response holds no token", () => {
+    const { result, calls } = runIngestStep({ OIDC_STUB_BODY: "{}" });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      "::error::GitHub's identity token response held no token - context was NOT ingested"
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it("fails the run when Lore rejects the identity token with 401", () => {
+    const { result } = runIngestStep({ CURL_STUB_STATUS: "401" });
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/^::error::Lore endpoint \/api\/ingest returned HTTP 401/m);
   });
 });
 
@@ -331,7 +479,6 @@ describe("the graph job's fetch step", () => {
         env: {
           PATH: `${workDir}:${process.env.PATH}`,
           LORE_INGEST_URL: "https://lore.example.test",
-          LORE_INGEST_TOKEN: "test-ingest-token",
           ...env,
         },
       }),
@@ -345,13 +492,6 @@ describe("the graph job's fetch step", () => {
     expect(result.stdout).toContain("::error::LORE_INGEST_URL");
   });
 
-  it("exits 1 with ::error when LORE_INGEST_TOKEN is empty", () => {
-    const { result } = runFetchStep({ LORE_INGEST_TOKEN: "" });
-
-    expect(result.status).toBe(1);
-    expect(result.stdout).toContain("::error::LORE_INGEST_TOKEN");
-  });
-
   it("exits 0 with ::warning and leaves no binary behind when Lore cannot be reached", () => {
     const { result, workDir } = runFetchStep({ CURL_STUB_EXIT: "22" });
 
@@ -361,7 +501,7 @@ describe("the graph job's fetch step", () => {
   });
 
   it("fails and leaves no executable when the binary does not match its checksum", () => {
-    const { result, workDir } = runFetchStep({ CURL_STUB_BODY: "not a checksum list" });
+    const { result, workDir } = runFetchStep({ CURL_STUB_BODY: `${"0".repeat(64)}  linux-amd64` });
 
     expect(result.status).not.toBe(0);
     expect(existsSync(join(workDir, "lore-code-trace"))).toBe(false);
@@ -426,7 +566,6 @@ describe("the graph job's fetch retries", () => {
       env: {
         PATH: `${workDir}:${process.env.PATH}`,
         LORE_INGEST_URL: "https://lore.example.test",
-        LORE_INGEST_TOKEN: "test-ingest-token",
       },
     });
 

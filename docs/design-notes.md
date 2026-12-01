@@ -1501,8 +1501,9 @@ Considered and rejected:
 
 `.github/workflows/lore-tests.yml` runs this repository's own suite through the
 `lore-code-trace` binary Lore serves, and that binary posts the report Lore
-ingests. It is third-party code executed in CI with the ingest token in its
-environment, so how it is verified is a decision rather than a detail.
+ingests. It is third-party code executed in CI, in a job that may ask GitHub
+for the run's identity token, so how it is verified is a decision rather than a
+detail.
 
 1. **The binary is checked against the `checksums.txt` served beside it, not
    against a digest committed here.** Issue 137's third deviation from the

@@ -200,17 +200,24 @@ parent must be a bounded flex column - recorded as docs/design-notes.md's
 `## Layout` section, the note every consumer reads before mounting the
 list.
 
+The region also carries `relative`, so it is the containing block of its
+absolutely positioned `bowman-sr-only` descendants and clips them: a
+transcript longer than the region, whose links open in a new tab, scrolls
+inside it and the page does not scroll
+([validated by the scroll region is relatively positioned so its sr-only descendants stay clipped inside it @fd5d1c38](../../tests/ChatMessageList.test.tsx#L965),
+[validated by a transcript whose links open in a new tab scrolls inside its region, and the page does not scroll @d3edb039](../../examples/chat-demo/tests/page-scroll.spec.ts#L68)).
+
 ## Mechanical invariants
 
 - No `@clerk`, `swr`, `next-intl`, `next/`, `@/` or
   `lucide-react` import, and every relative import ends in `.js`
-  ([validated by imports no @clerk, swr, next-intl, next/, @/ or lucide-react and every relative import ends in .js @60807840](../../tests/ChatMessageList.test.tsx#L972)).
+  ([validated by imports no @clerk, swr, next-intl, next/, @/ or lucide-react and every relative import ends in .js @60807840](../../tests/ChatMessageList.test.tsx#L977)).
 - **GDPR.** The rendered entries are customer questions carrying booking
   identifiers and names. The component references no `console.`,
   `localStorage`, `sessionStorage`, `fetch`, `sendBeacon` - nor
   `scrollIntoView`; the suite-wide console and network traps in
   `tests/setup.ts` hold every test of this component to zero calls
-  ([validated by calls no console, localStorage, sessionStorage, fetch, sendBeacon or scrollIntoView @9c451bd2](../../tests/ChatMessageList.test.tsx#L983)).
+  ([validated by calls no console, localStorage, sessionStorage, fetch, sendBeacon or scrollIntoView @9c451bd2](../../tests/ChatMessageList.test.tsx#L988)).
 - `dist/components/ChatMessageList.js` opens with `"use client";` as its
   first statement per 018 decision 1, and ships with its `.d.ts` in the
   pack ([validated by dist/components/ChatMessageList.js opens with "use client"; as its first statement @8651c267](../../tests/chat-message-list-dist.test.ts#L78),
