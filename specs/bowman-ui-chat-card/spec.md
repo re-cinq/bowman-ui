@@ -70,13 +70,14 @@ else, and its labels gain `card` and `cardUnavailable`
   ([validated by names the article and the fallback from the labels it is given @8566fa53](../../tests/ChatCard.test.tsx#L84),
   [validated by names each card and its fallback from the list's labels and shows no thumbs with showFeedback false @0dcaf54e](../../tests/ChatMessageList.test.tsx#L1183)).
 - **`describeCardName` overrides the accessible name per entry.** When
-  `describeCardName` is supplied and returns a string, including `""`, that
-  string becomes the article's `aria-label`; when it is absent or returns
-  `undefined`, the article keeps `labels.card`. Two cards of different kinds
+  `describeCardName` is supplied and returns a non-empty string, that string
+  becomes the article's `aria-label`; when it is absent or returns `undefined`
+  or an empty string, the article keeps `labels.card`, so no card is left
+  without a name. Two cards of different kinds
   in one list carry different names when the callback distinguishes them
   ([validated by carries the name from describeCardName when provided @cefc1220](../../tests/chat-card-name.acceptance.test.tsx#L30),
   [validated by keeps labels.card when describeCardName is absent or returns undefined @aabcd625](../../tests/chat-card-name.acceptance.test.tsx#L38),
-  [validated by uses the empty string as the article's label when describeCardName returns an empty string @c78b8b9d](../../tests/chat-card-name.acceptance.test.tsx#L49),
+  [validated by keeps labels.card when describeCardName returns an empty string, so no card is left unnamed @decbb84d](../../tests/chat-card-name.acceptance.test.tsx#L49),
   [validated by assigns different names to different cards in a ChatMessageList @e368e763](../../tests/chat-card-name.acceptance.test.tsx#L55),
   [validated by falls back to labels.card for ChatMessageList when describeCardName returns undefined @1d39d092](../../tests/chat-card-name.acceptance.test.tsx#L65)).
 - **Cards sit in transcript order.** `ChatMessageList` renders each card

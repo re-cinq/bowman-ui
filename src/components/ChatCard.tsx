@@ -29,7 +29,7 @@ export interface ChatCardProps {
   entry: CardChatEntry;
   /** The card's body, from the consumer's own reading of entry.data; without it, or when it returns null or undefined, the cardUnavailable label shows. */
   describeCard?: (entry: CardChatEntry) => ReactNode;
-  /** The article's accessible name for this entry; falls back to labels.card when absent or when it returns undefined. */
+  /** The article's accessible name for this entry; falls back to labels.card when absent or when it returns undefined or an empty string. */
   describeCardName?: (entry: CardChatEntry) => string | undefined;
   /** Shows the thumb buttons, rating this card alone. Default true, as on ChatMessage. */
   showFeedback?: boolean;
@@ -48,7 +48,7 @@ export function ChatCard({
   onFeedback,
 }: ChatCardProps) {
   const resolved = resolveLabels(defaultChatCardLabels, labels);
-  const articleName = describeCardName?.(entry) ?? resolved.card;
+  const articleName = describeCardName?.(entry) || resolved.card;
   // Keyed by entry.id, as ChatMessage keys its own: a card handed another entry starts unrated.
   const [feedbackId, setFeedbackId] = useState<{ id: string; type: FeedbackType } | null>(null);
   const pressed = feedbackId?.id === entry.id ? feedbackId.type : null;

@@ -101,7 +101,7 @@ export interface ChatMessageListProps {
   toolIcon?: ReactNode;
   /** Draws a card entry's body; the list frames it, rates it per card and never prints entry.data itself. */
   describeCard?: (entry: CardChatEntry) => ReactNode;
-  /** The article's accessible name per card entry; falls back to labels.card when absent or when it returns undefined. */
+  /** The article's accessible name per card entry; falls back to labels.card when absent or when it returns undefined or an empty string. */
   describeCardName?: (entry: CardChatEntry) => string | undefined;
   /** Mounts a ThinkingTrace per thinking entry; off by default, see design-notes § Thinking trace. */
   showThinking?: boolean;

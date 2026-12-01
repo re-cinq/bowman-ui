@@ -46,10 +46,10 @@ describe("ChatCard accessible name", () => {
     expect(screen.getByRole("article", { name: defaultChatCardLabels.card })).toBeInTheDocument();
   });
 
-  it("uses the empty string as the article's label when describeCardName returns an empty string", () => {
+  it("keeps labels.card when describeCardName returns an empty string, so no card is left unnamed", () => {
     render(<ChatCard entry={invoiceCard} describeCardName={() => ""} />);
 
-    expect(screen.getByRole("article", { hidden: true }).getAttribute("aria-label")).toBe("");
+    expect(screen.getByRole("article", { name: defaultChatCardLabels.card })).toBeInTheDocument();
   });
 
   it("assigns different names to different cards in a ChatMessageList", () => {
