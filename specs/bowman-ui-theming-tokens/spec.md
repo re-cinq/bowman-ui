@@ -289,7 +289,8 @@ The one exception in shape is the ring offset, per docs/design-notes.md § Themi
    a consumer could then set only one value per role without writing its own dark selector
    ([validated by each token falls back to the same palette value at every site, matching the declared default @41c178c8](../../tests/theming-tokens-dist.test.ts#L353),
    [validated by @e7fcfaa5](../../examples/chat-demo/tests/accessibility.spec.ts#L123),
-   [validated by the dialog page's footer-save dialog, open with its primary button hovered, has no WCAG 2.2 AA violations @84ef6968](../../examples/chat-demo/tests/accessibility.spec.ts#L154)).
+   [validated by the dialog page's footer-save dialog, open with its primary button hovered, has no WCAG 2.2 AA violations @84ef6968](../../examples/chat-demo/tests/accessibility.spec.ts#L154),
+   [validated by white text on the accent fill measures 5.26:1 and on its hover 6.82:1 in both modes, above 4.5:1 @eff9190b](../../tests/palette-contrast.test.ts#L91)).
 
 ## The demo
 
