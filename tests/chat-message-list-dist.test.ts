@@ -22,6 +22,21 @@ const declaredMembers = (source: string, interfaceName: string): string[] => {
   return [...body.matchAll(/^ {4}(\w+)\??:/gm)].map(([, name]) => name);
 };
 
+describe("ChatCard's built shape", () => {
+  it("ChatCardProps carries entry, describeCard, describeCardName, showFeedback, labels and onFeedback and nothing else", () => {
+    const cardDeclarations = readFileSync("dist/components/ChatCard.d.ts", "utf8");
+
+    expect(declaredMembers(cardDeclarations, "ChatCardProps")).toEqual([
+      "entry",
+      "describeCard",
+      "describeCardName",
+      "showFeedback",
+      "labels",
+      "onFeedback",
+    ]);
+  });
+});
+
 describe("ChatAttribution's built shape", () => {
   const listDeclarations = readFileSync("dist/components/ChatMessageList.d.ts", "utf8");
   const indexDeclarations = readFileSync("dist/index.d.ts", "utf8");

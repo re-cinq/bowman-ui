@@ -30,7 +30,14 @@ type for the consumer and is never rendered, and `data` is
 default to `ChatMessage`'s. `ChatMessageList` gains `describeCard`, `describeCardName` and nothing
 else, and its labels gain `card` and `cardUnavailable`
 ([validated by ChatCard's sentinel labels cover every defaultChatCardLabels key @5802b4b2](../../tests/labelled-exports.test.tsx#L735),
-[validated by ChatMessageListProps gains attribution and describeCard and nothing else @c928b884](../../tests/chat-message-list-dist.test.ts#L42)).
+[validated by ChatMessageListProps gains attribution and describeCard and nothing else @c928b884](../../tests/chat-message-list-dist.test.ts#L57),
+[validated by ChatCardProps carries entry, describeCard, describeCardName, showFeedback, labels and onFeedback and nothing else @91a09398](../../tests/chat-message-list-dist.test.ts#L26),
+[validated by draws describeCard's body for SHP-2026-000123 inside an article named Card @6971ec56](../../tests/ChatCard.test.tsx#L17),
+[validated by shows the cardUnavailable label and nothing from data when no describeCard is given @ea17ba82](../../tests/ChatCard.test.tsx#L25),
+[validated by rates card c1 up through onFeedback, presses that thumb and shows the notice @f32f8e6a](../../tests/ChatCard.test.tsx#L36),
+[validated by copy and both thumbs act without submitting the surrounding form](../../tests/ChatMessage.test.tsx#L244),
+[validated by takes its three feedback labels' defaults from ChatMessage's @a8a66f46](../../tests/ChatCard.test.tsx#L97),
+[validated by names each card and its fallback from the list's labels and shows no thumbs with showFeedback false](../../tests/ChatMessageList.test.tsx#L1183)).
 
 ## Behaviour
 
