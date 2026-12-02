@@ -142,7 +142,7 @@ classes like `language-js` are merged rather than clobbered, and the
 
 ## The real-build verification the issue demanded
 
-Both results, from Tailwind v4.3.3 compiling the fixture consumer:
+Both results, from Tailwind v4.3.5 compiling the fixture consumer:
 
 - **With** `@source "./node_modules/@re-cinq/bowman-ui/dist";` the compiled
   CSS contains

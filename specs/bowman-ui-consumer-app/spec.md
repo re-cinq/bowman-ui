@@ -34,10 +34,10 @@ are pinned at exactly `19.3.1`
 docs/design-notes.md decision 4 records as the one CI installs and the only one tested
 ([validated by is the same in decision 4, the README, the lockfile, the chat-demo pin and the rsc-fixture pin @49c9589d](../../tests/react-version-consistency.test.ts#L54)).
 
-The Tailwind dependency is `tailwindcss@4.3.3` with the matching
-`@tailwindcss/vite@4.3.3` Vite adapter
-([validated by @fb6cace7](../../examples/chat-demo/package.json#L20),
-[L25@7dd62ab8](../../examples/chat-demo/package.json#L25)) - the major (v4) the
+The Tailwind dependency is `tailwindcss@4.3.5` with the matching
+`@tailwindcss/vite@4.3.5` Vite adapter
+([validated by @87db1f19](../../examples/chat-demo/package.json#L20),
+[L25@3c3eb076](../../examples/chat-demo/package.json#L25)) - the major (v4) the
 package requires of consumers, at the
 exact version this repo's own devDependencies resolve. Every demo dependency
 is an exact pin and the demo lockfile is committed, so `npm ci` installs the
