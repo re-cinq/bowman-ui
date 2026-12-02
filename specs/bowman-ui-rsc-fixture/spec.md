@@ -42,11 +42,11 @@ React build for parts of the App Router render, so the pin is a claim about
 what the fixture installs, not proof that stock `react@19.3.1` executed every
 server frame.
 
-`next` is pinned at exactly `16.4.3`
-([validated by the next pin @0bbf4829](../../examples/rsc-fixture/package.json#L18)) - `16.3.3` at
+`next` is pinned at exactly `16.4.6`
+([validated by the next pin @8428aa7e](../../examples/rsc-fixture/package.json#L18)) - `16.3.3` at
 implementation time, since moved by Dependabot's grouped bump, with no `^`.
 Turbopack is Next 16's default bundler and the fixture does not opt out: the
-measured build banner reads `Next.js 16.4.3 (Turbopack)`, and the config
+measured build banner reads `Next.js 16.4.6 (Turbopack)`, and the config
 carries no `--webpack`-equivalent nor any bundler key
 ([validated by @bcc033e8](../../examples/rsc-fixture/next.config.ts#L3)). `typescript` is
 pinned at `7.0.2`, the same version `examples/chat-demo` pins; `next build`'s

@@ -228,14 +228,14 @@ test.describe("the search field page", () => {
     await input.fill("atlas");
     await expect(summary).toHaveText("Matching 1 of 3 conversations");
 
-    // The cancel control sits at the end of the content box, about one em wide.
+    // The cancel control sits at the end of the content box, about one em wide. Chrome 159
+    // leaves an input's padding out of clientWidth, so the width comes from the rendered box.
     const clearControl = await input.evaluate((element) => {
       const style = getComputedStyle(element);
+      const inset = parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight);
+      const width = element.getBoundingClientRect().width - parseFloat(style.borderLeftWidth);
 
-      return {
-        x: element.clientWidth - parseFloat(style.paddingRight) - parseFloat(style.fontSize) / 2,
-        y: element.clientHeight / 2,
-      };
+      return { x: width - inset - parseFloat(style.fontSize) / 2, y: element.clientHeight / 2 };
     });
 
     await input.click({ position: clearControl });
