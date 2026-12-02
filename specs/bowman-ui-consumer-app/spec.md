@@ -66,18 +66,18 @@ the `.custom-theme` wrapper - never `:root` - and `main.tsx` imports it after
 specifier `@re-cinq/bowman-ui`
 ([validated by](../../examples/chat-demo/src/App.tsx#L2)). All state lives in
 `App.tsx` `useState` hooks
-([validated by @cf06fd98](../../examples/chat-demo/src/App.tsx#L64)); the assistant
+([validated by @cf06fd98](../../examples/chat-demo/src/App.tsx#L72)); the assistant
 reply is a `setTimeout` appending a fixture entry - no fetch, no WebSocket, no
-engine ([validated by @2fff2d21](../../examples/chat-demo/src/App.tsx#L128)).
+engine ([validated by @2fff2d21](../../examples/chat-demo/src/App.tsx#L136)).
 
 `renderSidebar` returns `AppSidebar` with the brand passed as a plain text
 node, two nav items, `ConversationList` as `children` and a button in `footer`
-([validated by @72b7c5f7](../../examples/chat-demo/src/App.tsx#L169)).
+([validated by @72b7c5f7](../../examples/chat-demo/src/App.tsx#L177)).
 `ChatMessageList` sits above `ChatComposer` inside the shell's `children`,
 wrapped in the bounded flex column (`flex h-full min-h-0 flex-col`) that
 docs/design-notes.md § Layout requires of consumers
-([validated by @12e86a59](../../examples/chat-demo/src/App.tsx#L206)), and copy shows a
-`Toast` ([validated by](../../examples/chat-demo/src/App.tsx#L228)).
+([validated by @12e86a59](../../examples/chat-demo/src/App.tsx#L214)), and copy shows a
+`Toast` ([validated by](../../examples/chat-demo/src/App.tsx#L236)).
 
 `src/themes.tsx` adds the `&theme=copperline` dimension to `?view=chat`:
 `resolveTheme` maps the query value to a theme - the Marginalia Books default,
@@ -306,7 +306,7 @@ in `specs/bowman-ui-theming-tokens/spec.md`, the reveals in
   delete button removes the row and its entries, and deleting the current
   conversation makes the first remaining one current ([validated by an assistant entry's action row is invisible at rest and revealed by hover or by focus @7e80022c](../../examples/chat-demo/tests/chat-demo.spec.ts#L545),
   [validated by the current conversation's delete button is invisible at rest, revealed on focus, and Enter removes the row and moves the current mark @c328488b](../../examples/chat-demo/tests/chat-demo.spec.ts#L581),
-  [App@b1430d53](../../examples/chat-demo/src/App.tsx#L196)).
+  [App@b1430d53](../../examples/chat-demo/src/App.tsx#L204)).
 - Under a touch device descriptor where `(hover: none)` matches, an assistant
   entry's action row and a `ChatCard`'s thumbs row have computed opacity `1`
   with no pointer interaction (issue 285)

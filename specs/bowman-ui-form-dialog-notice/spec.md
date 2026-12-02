@@ -914,7 +914,7 @@ Nine `--bowman-*` custom properties join the 44, for 53, each read only through 
 | `--bowman-warning-dark`           | `var(--color-amber-300)` | warning icon and border (dark)  |
 
 Every pair a component renders text on meets WCAG 2.2 AA's 4.5:1 and every icon, tone border and
-focus indicator meets the 3:1 non-text minimum, in both themes ([validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L109), [validated by @e7fcfaa5](../../examples/chat-demo/tests/accessibility.spec.ts#L120), [validated by @5fbb4b7b](../../examples/chat-demo/tests/accessibility.spec.ts#L141)). The table in
+focus indicator meets the 3:1 non-text minimum, in both themes ([validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L112), [validated by @e7fcfaa5](../../examples/chat-demo/tests/accessibility.spec.ts#L123), [validated by @5fbb4b7b](../../examples/chat-demo/tests/accessibility.spec.ts#L142)). The table in
 docs/design-notes.md § Theming records no ratio, so § Theming gains a paragraph holding the measured pairs below in the same
 pull request. Measured from Tailwind v4's palette for the fallbacks:
 
@@ -971,7 +971,7 @@ token set, or the suite reds: ([validated by dist/styles.css opens with one comm
   `examples/chat-demo/src/docs/ThemingSection.tsx`'s two ([validated by CLAUDE.md invariant 13 states the same token count as the stylesheet's declaration block @2d9f9be0](../../tests/theming-tokens-dist.test.ts#L483), [validated by the spelled token counts in docs/design-notes.md § Theming, .specify/spec.md, the theming spec, README.md and the demo sources equal the declaration block @2a3da4c8](../../tests/theming-tokens-dist.test.ts#L491)).
 - `examples/chat-demo/src/custom-theme.css`, which must set all 53 tokens, not only spell the count;
   the axe run scans the themed variants (decision 19), so its values for the nine new tokens must
-  clear the same minimums as the table above in both schemes ([validated by examples/chat-demo/src/custom-theme.css sets exactly the declared tokens @b80f4a7d](../../tests/theming-tokens-dist.test.ts#L525), [validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L109)).
+  clear the same minimums as the table above in both schemes ([validated by examples/chat-demo/src/custom-theme.css sets exactly the declared tokens @b80f4a7d](../../tests/theming-tokens-dist.test.ts#L525), [validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L112)).
 - the test's `EXPECTED_FALLBACKS` map, which gains the nine tokens with their fallbacks in
   declaration order ([validated by each token falls back to the same palette value at every site, matching the declared default @8ec9e511](../../tests/theming-tokens-dist.test.ts#L352)).
 - the test's `NEUTRAL_ROLE_READERS` map, which pins each class string to the built files that import
@@ -1039,7 +1039,7 @@ WCAG 2.2 AA is the floor. Three layers prove it, and none is a reviewer's sign-o
   listed above, the default one included, is a variant figure of its own (§ Documentation). axe's
   `color-contrast` rule measures text only; the 3:1 non-text contrast of the focus rings, the
   `Notice` tone icons and borders and `TextField`'s border rests on the measurements in § Theming
-  and the token matrix, as the `CONTROL_BORDER` bullet records for that border ([validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L109), [validated by @e7fcfaa5](../../examples/chat-demo/tests/accessibility.spec.ts#L120), [validated by @5fbb4b7b](../../examples/chat-demo/tests/accessibility.spec.ts#L141)).
+  and the token matrix, as the `CONTROL_BORDER` bullet records for that border ([validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L112), [validated by @e7fcfaa5](../../examples/chat-demo/tests/accessibility.spec.ts#L123), [validated by @5fbb4b7b](../../examples/chat-demo/tests/accessibility.spec.ts#L142)).
 - Keyboard use is checked by hand against each page.
 
 specs/bowman-ui-assistive-technology-pass/spec.md keeps its manual screen-reader procedure, and its
@@ -1181,10 +1181,10 @@ with this spec.
    Adding a text role per tone would cost eight tokens; keeping the text in the body roles on
    `SURFACE` and colouring only the icon and the left border needs non-text contrast, 3:1, which
    success and danger already meet on `SURFACE`. Info does not borrow `--bowman-accent`, though the
-   accent's fallbacks, `blue-500` light and `blue-600` dark, pass 3:1 on their surfaces today: the
+   accent's fallback, `blue-600` in both modes, passes 3:1 on its surfaces: the
    accent is the brand fill a consumer re-themes first, and a brand colour chosen for buttons would
    then recolour every info notice, however it measured as an icon. Warning has no role at all, and
-   amber no stand-in in the palette. Neither needs a soft twin ([validated by @4f0384b9](../../tests/Notice.test.tsx#L53), [validated by `heading renders in a bold TEXT_STRONG <span>, never a heading element, and children in TEXT_BODY` @fef9bfed](../../tests/Notice.test.tsx#L65), [validated by each token falls back to the same palette value at every site, matching the declared default @8ec9e511](../../tests/theming-tokens-dist.test.ts#L352)).
+   amber no stand-in in the palette. Neither needs a soft twin ([validated by @4f0384b9](../../tests/Notice.test.tsx#L53), [validated by `heading renders in a bold TEXT_STRONG <span>, never a heading element, and children in TEXT_BODY` @fef9bfed](../../tests/Notice.test.tsx#L65), [validated by each token falls back to the same palette value at every site, matching the declared default @8ec9e511](../../tests/theming-tokens-dist.test.ts#L352), [validated by success on success-soft measures 2.93:1 and danger on danger-soft 3.90:1, below the 4.5:1 text needs @027469d5](../../tests/palette-contrast.test.ts#L66), [validated by success, danger and the accent each meet the 3:1 non-text minimum on SURFACE in both modes @253bd395](../../tests/palette-contrast.test.ts#L73)).
 6. **`TextField`'s strings are required labels, never string props.** `fieldLabel`, `fieldHint` and
    `fieldError` ride in `labels: TextFieldLabels`, so the `stringPropOnly` list stays at three. The
    presence of a non-empty `labels.fieldError` is the invalid state: a separate `invalid` boolean
@@ -1371,14 +1371,14 @@ The chat-demo's documentation app gains one page per new component, each showing
 accessibility checks run against as a variant, a `default` variant included, since the scans read
 only the variant figures, the `Dialog` page including one whose body overflows; each open dialog
 state sits behind its own trigger, so at most one dialog is open at a time (decision 11), and the
-`ConfirmDialog` and `Notice` pages carry the themed variant decision 19 measures ([validated by bare / renders the index with the hero image and every component link @fc8a9ee5](../../examples/chat-demo/tests/docs.spec.ts#L86), [validated by every component page renders its purpose, import, usage, props and states @5b9e2905](../../examples/chat-demo/tests/docs.spec.ts#L129), [validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L109)). The `danger`
+`ConfirmDialog` and `Notice` pages carry the themed variant decision 19 measures ([validated by bare / renders the index with the hero image and every component link @fc8a9ee5](../../examples/chat-demo/tests/docs.spec.ts#L86), [validated by every component page renders its purpose, import, usage, props and states @5b9e2905](../../examples/chat-demo/tests/docs.spec.ts#L129), [validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L112)). The `danger`
 variant gets no page of its own: the `ConfirmDialog` page's confirm button is the danger `Button`,
 and that page also shows it on its own, at rest, hovered and disabled, beside a `danger`
-`IconButton` in the same three states, so the token matrix and the axe run reach it there ([validated by @5fbb4b7b](../../examples/chat-demo/tests/accessibility.spec.ts#L141), [validated by @e45eed6e](../../examples/chat-demo/tests/docs.spec.ts#L293)). The
+`IconButton` in the same three states, so the token matrix and the axe run reach it there ([validated by @5fbb4b7b](../../examples/chat-demo/tests/accessibility.spec.ts#L142), [validated by @e45eed6e](../../examples/chat-demo/tests/docs.spec.ts#L293)). The
 existing `search-field` page gains an `on-submit` variant, so the submit button is shown and
 scanned; its props table in examples/chat-demo/src/docs/propDocs.ts gains `onSubmit`, and its
 purpose text in examples/chat-demo/src/docs/componentDocs.tsx, "A controlled search input with a
-leading icon", says the icon becomes a submit button with `onSubmit` ([validated by the search field's on-submit variant runs the search on Enter and on its submit button @d4ea6e61](../../examples/chat-demo/tests/docs.spec.ts#L806), [validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L109)). The `use-focus-trap` entry in
+leading icon", says the icon becomes a submit button with `onSubmit` ([validated by the search field's on-submit variant runs the search on Enter and on its submit button @d4ea6e61](../../examples/chat-demo/tests/docs.spec.ts#L806), [validated by @f85cc2ec](../../examples/chat-demo/tests/accessibility.spec.ts#L112)). The `use-focus-trap` entry in
 examples/chat-demo/src/docs/overview.ts, "AppShell uses it for the mobile drawer", names `Dialog`
 and `ConfirmDialog` beside it.
 

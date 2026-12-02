@@ -471,7 +471,7 @@ test.describe("the Overview page's Theming section", () => {
     await expect(defaultPreview).toHaveCount(1);
     await expect(customPreview).toHaveCount(1);
 
-    const blue500 = await computedPaletteColor(page, "--color-blue-500");
+    const blue600 = await computedPaletteColor(page, "--color-blue-600");
     const copperAccent = await serialisedColor(
       page,
       declaredValue(copperlineValues, "--bowman-accent")
@@ -480,11 +480,11 @@ test.describe("the Overview page's Theming section", () => {
     const defaultButton = await enabledSendButton(defaultPreview);
     const customButton = await enabledSendButton(customPreview);
 
-    await expect.poll(() => backgroundOf(defaultButton), { timeout: pollWindowMs }).toBe(blue500);
+    await expect.poll(() => backgroundOf(defaultButton), { timeout: pollWindowMs }).toBe(blue600);
     await expect
       .poll(() => backgroundOf(customButton), { timeout: pollWindowMs })
       .toBe(copperAccent);
-    expect(blue500).not.toBe(copperAccent);
+    expect(blue600).not.toBe(copperAccent);
     await expect(customPreview.locator("svg[data-theme-mark]")).toHaveCount(1);
     await expect(defaultPreview.locator("[data-theme-mark]")).toHaveCount(0);
   });

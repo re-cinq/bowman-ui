@@ -44,16 +44,9 @@ interface OpenState {
   variant: string;
   /** Run once the panel is visible, to bring it to the state the scan covers. */
   reach?: (page: Page) => Promise<void>;
-  /** A defect outside this change that axe reports in the light scheme, expected to fail until fixed. */
-  knownLightDefect?: string;
   /** Busy is a timed demo action, so the state is re-checked after the scan, never assumed. */
   holdsBusy?: boolean;
 }
-
-// The primary Button's resting fill is --bowman-accent's blue-500 under white text, 3.68:1 against
-// the 4.5:1 text minimum; the variant's classes predate issue 415, which keeps them unchanged.
-const primaryButtonContrast =
-  "primary Button: white text on the light --bowman-accent fallback (blue-500) is 3.68:1, below 4.5:1";
 
 const busyStatus = (page: Page) => page.locator(openPanels).getByRole("status");
 
@@ -61,8 +54,8 @@ const openStates: ReadonlyArray<OpenState> = [
   { componentId: "dialog", variant: "default" },
   { componentId: "dialog", variant: "overflowing" },
   { componentId: "dialog", variant: "with-disclosure" },
-  { componentId: "dialog", variant: "footer-save", knownLightDefect: primaryButtonContrast },
-  { componentId: "dialog", variant: "form-in-body", knownLightDefect: primaryButtonContrast },
+  { componentId: "dialog", variant: "footer-save" },
+  { componentId: "dialog", variant: "form-in-body" },
   { componentId: "dialog", variant: "container" },
   { componentId: "confirm-dialog", variant: "default" },
   {
@@ -101,6 +94,16 @@ const hoveredFigures: ReadonlyArray<{ variant: string; site: TokenSite }> = [
   },
 }));
 
+// The open footer-save dialog's primary button, hovered until its computed fill is the hover
+// token's, so axe measures white text on the accent's hover fill in both schemes (issue 417).
+const hoveredPrimary: TokenSite = {
+  token: "--bowman-accent-hover",
+  site: "the open footer-save dialog's primary button, hovered",
+  property: "backgroundColor",
+  locate: (page: Page) => page.locator(openPanels).getByRole("button", { name: "Save the note" }),
+  act: hover,
+};
+
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`axe under the ${scheme} scheme`, () => {
     test.use({ colorScheme: scheme });
@@ -116,12 +119,10 @@ for (const scheme of ["light", "dark"] as const) {
       });
     }
 
-    for (const { componentId, variant, reach, knownLightDefect, holdsBusy } of openStates) {
+    for (const { componentId, variant, reach, holdsBusy } of openStates) {
       test(`the ${componentId} page's ${variant} dialog, open, has no WCAG 2.2 AA violations`, async ({
         page,
       }) => {
-        test.fail(scheme === "light" && knownLightDefect !== undefined, knownLightDefect);
-
         await page.goto(docsUrl(componentId));
         await variantOf(page, variant).getByRole("button").first().click();
         await expect(page.locator(openPanels)).toHaveCount(1);
@@ -149,5 +150,18 @@ for (const scheme of ["light", "dark"] as const) {
         await expectNoViolations(page, `[data-doc-variant="${variant}"]`);
       });
     }
+
+    test("the dialog page's footer-save dialog, open with its primary button hovered, has no WCAG 2.2 AA violations", async ({
+      page,
+    }) => {
+      const run = docsRun(scheme, docsUrl("dialog"));
+
+      await page.goto(run.url);
+      await variantOf(page, "footer-save").getByRole("button").first().click();
+      await expect(page.locator(openPanels)).toHaveCount(1);
+      await expectSite(page, run, hoveredPrimary);
+
+      await expectNoViolations(page, openPanels);
+    });
   });
 }

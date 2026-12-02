@@ -519,10 +519,10 @@ the name and fallback columns are the contract, not an illustration.
 
 | Token                             | Fallback                 | Read by                                                                                                                                                                                                      |
 | --------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--bowman-accent`                 | `var(--color-blue-500)`  | send button background (light); thinking dots (both modes); primary `Button`/`IconButton` (light)                                                                                                            |
+| `--bowman-accent`                 | `var(--color-blue-600)`  | send button background (light); thinking dots (both modes); primary `Button`/`IconButton` (light)                                                                                                            |
 | `--bowman-accent-dark`            | `var(--color-blue-600)`  | send button and primary `Button`/`IconButton` background (dark)                                                                                                                                              |
-| `--bowman-accent-hover`           | `var(--color-blue-600)`  | send button and primary `Button`/`IconButton` hover (light)                                                                                                                                                  |
-| `--bowman-accent-hover-dark`      | `var(--color-blue-500)`  | send button and primary `Button`/`IconButton` hover (dark)                                                                                                                                                   |
+| `--bowman-accent-hover`           | `var(--color-blue-700)`  | send button and primary `Button`/`IconButton` hover (light)                                                                                                                                                  |
+| `--bowman-accent-hover-dark`      | `var(--color-blue-700)`  | send button and primary `Button`/`IconButton` hover (dark)                                                                                                                                                   |
 | `--bowman-accent-soft`            | `var(--color-blue-50)`   | streaming avatar circle background (light): `ChatMessage`, `ThinkingIndicator`                                                                                                                               |
 | `--bowman-accent-soft-dark`       | `var(--color-blue-950)`  | streaming avatar circle background (dark)                                                                                                                                                                    |
 | `--bowman-accent-border`          | `var(--color-blue-200)`  | streaming avatar circle border (light)                                                                                                                                                                       |
@@ -581,9 +581,9 @@ normalises whitespace before comparing.
 **The fallback rule.** Every token ships a default, and the default lives
 only in the `var()` fallback: `src/styles.css` declares no `:root` block and
 no `@theme` entry, and nothing in `dist/` assigns a `--bowman-*` value. Each
-site reads its token as `bg-(--bowman-accent,var(--color-blue-500))`, which
+site reads its token as `bg-(--bowman-accent,var(--color-blue-600))`, which
 Tailwind v4 compiles to `background-color: var(--bowman-accent,
-var(--color-blue-500))` while still emitting the referenced `--color-blue-*`
+var(--color-blue-600))` while still emitting the referenced `--color-blue-*`
 theme variable into `:root` - so a consumer that overrides nothing resolves
 to the identical theme variable, byte for byte, and a consumer that
 overrides one token at `:root` or on any wrapper (`.custom-theme { ... }`)
@@ -600,7 +600,7 @@ light mode and leaves dark mode on its blue-600 fallback until it also sets
 `--bowman-accent-dark`.
 
 **Measured contrast.** The table above records no ratio, so the pairs the
-form, dialog and notice components (issue 415) paint are measured here, from
+form, dialog and notice components (issue 415) and the accent fills (issue 417) paint are measured here, from
 Tailwind v4's palette for the fallbacks. Every text pair meets WCAG 2.2 AA
 (4.5:1) and every icon, tone border, control border and focus ring the 3:1
 non-text minimum, in both modes. A consumer who overrides a token owns the
@@ -627,6 +627,9 @@ ratio it produces.
 | `error` icon and border on surface                       | 4.76:1  | 6.17:1  | 3:1     |
 | `TEXT_SECONDARY` (ghost close, dismiss and submit icons) | 7.56:1  | 6.79:1  | 3:1     |
 | `FOCUS_RING_COLOR` on its `RING_OFFSET`                  | 3.76:1  | 6.77:1  | 3:1     |
+| `TEXT_ON_ACCENT` on `ACCENT_BG` (send and primary fills) | 5.26:1  | 5.26:1  | 4.5:1   |
+| `TEXT_ON_ACCENT` on `ACCENT_BG_HOVER` (hovered fills)    | 6.82:1  | 6.82:1  | 4.5:1   |
+| `ACCENT_DOT` (thinking dots) on surface                  | 5.26:1  | 3.40:1  | 3:1     |
 
 Decisions:
 
@@ -654,7 +657,9 @@ Decisions:
    is blue-500 in light mode and blue-600 in dark, with the hover pair the
    other way round (`hover:bg-blue-600 dark:hover:bg-blue-500`), and the
    byte-for-byte rule forced the table to say what the code said, not what
-   the issue assumed.
+   the issue assumed. Issue 417 later moved the accent to blue-600 in both
+   modes and both hovers to blue-700, because white text on blue-500
+   measured 3.76:1; the measured-contrast table records the new pairs.
 4. **The class strings live once, in the internal module
    `src/theme/tokens.ts`.** One `export const` per class string, so each
    token name and its fallback are declared in exactly one TypeScript file
@@ -829,7 +834,7 @@ Decisions:
    tokens (`--bowman-accent-glow`, `--bowman-pulse-outline`).
 10. **The fifty-three-line comment block at the top of `src/styles.css` is the
     in-stylesheet declaration the issue asked for.** One line per token,
-    `/* --bowman-accent: var(--color-blue-500) - send button, thinking dots */`,
+    `/* --bowman-accent: var(--color-blue-600) - send button, thinking dots */`,
     at zero runtime cost, because decision 1 forbids a real declaration. It
     is the one multi-line comment in the package: `max-comment-lines` (§ Lint
     guardrails decision 9) reads TypeScript through ESLint and never sees
@@ -1501,8 +1506,9 @@ Considered and rejected:
 
 `.github/workflows/lore-tests.yml` runs this repository's own suite through the
 `lore-code-trace` binary Lore serves, and that binary posts the report Lore
-ingests. It is third-party code executed in CI with the ingest token in its
-environment, so how it is verified is a decision rather than a detail.
+ingests. It is third-party code executed in CI, in a job that may ask GitHub
+for the run's identity token, so how it is verified is a decision rather than a
+detail.
 
 1. **The binary is checked against the `checksums.txt` served beside it, not
    against a digest committed here.** Issue 137's third deviation from the

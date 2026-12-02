@@ -39,7 +39,7 @@ unchanged.
    ([validated by @82b499b4](../../tests/types/chat-message-list-type-assertions.tsx#L64)).
    The fixture is what enforces this: `npm run typecheck` skips the
    type-assertion fixtures, so only the dist test compiles it
-   ([chat-message-list-dist@4628ba7b](../../tests/chat-message-list-dist.test.ts#L85)).
+   ([chat-message-list-dist@4628ba7b](../../tests/chat-message-list-dist.test.ts#L101)).
 2. **The callback runs for every rendered entry, user rows included.**
    No role filter in the library - 023's rule that the caller decides what
    to pass. It is invoked once per rendered `ChatMessage` per render, in
@@ -89,7 +89,7 @@ unchanged.
   rerender without the prop leaves no footer behind. The
   suite-wide `console` and network traps in `tests/setup.ts` hold every one
   of these tests to zero calls
-  ([validated by names renderEntryFooter three times - declaration, destructure, ChatMessage footer - and stores it nowhere @b4a02645](../../tests/ChatMessageList.test.tsx#L989),
+  ([validated by names renderEntryFooter three times - declaration, destructure, ChatMessage footer - and stores it nowhere @b4a02645](../../tests/ChatMessageList.test.tsx#L994),
   [validated by the returned node is not retained: a rerender without the prop leaves no footer @619e1a3c](../../tests/ChatMessageList.test.tsx#L489)).
 
 ## Not in scope

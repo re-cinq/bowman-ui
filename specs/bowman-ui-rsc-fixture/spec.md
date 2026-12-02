@@ -133,7 +133,7 @@ mechanically with
 `AppSidebar`, `Button`, `ChatComposer`, `ChatMessage`, `ChatMessageList`,
 `ConversationList`, `ErrorBoundary`, `IconButton`, `PromptChips`,
 `SearchField`, `Toast`, `ToolActivity`
-([validated by @0332f50f](../../docs/design-notes.md#L962)), and the same sentence appears in
+([validated by @0332f50f](../../docs/design-notes.md#L967)), and the same sentence appears in
 the README ([validated by @11afad50](../../README.md#L226)). `app/client/page.tsx` is
 the control: the same composition under `"use client"`, building green, so
 the rejection is attributable to the boundary and not to the components
@@ -156,7 +156,7 @@ regression here would surface the day a consumer tries the server idiom, not
 in this fixture.
 
 No `"react-server"` condition is added to `exports`; docs/design-notes.md records the
-refusal and its reason ([validated by @019c7274](../../docs/design-notes.md#L1026)).
+refusal and its reason ([validated by @019c7274](../../docs/design-notes.md#L1031)).
 
 ## The script
 
@@ -329,7 +329,7 @@ reachable the same way `consumer` is, as a `package.json` script
   the one exception in place, so the decision does not contradict the
   § RSC fixture section ([validated by @b0f53f72](../../docs/design-notes.md#L165)); that
   section names `examples/rsc-fixture` as the only path in the repo
-  where `next` may appear ([validated by @cfdc3084](../../docs/design-notes.md#L1016)).
+  where `next` may appear ([validated by @cfdc3084](../../docs/design-notes.md#L1021)).
 - Observation, not a test-linked statement (no test can assert a property of
   the PR's own diff): no file under the library's `src/` changed in this PR -
   the fixture's own `examples/rsc-fixture/src/` is the issue's named path for
