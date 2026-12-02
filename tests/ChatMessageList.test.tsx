@@ -1285,4 +1285,89 @@ describe("ChatMessageList", () => {
       expect(container.querySelector("summary")?.textContent).toBe("Razonamiento");
     });
   });
+
+  // WebKit can fire the list's own scroll event late, folded into the reader's next one (issue 446).
+  // Here scrollTo moves the region as a browser would, clamped to the bottom, and fires no event.
+  describe("auto-scroll when the list's own scroll fires no event before the reader's", () => {
+    const installMovingScrollTo = () => {
+      installScrollTo();
+      scrollToMock.mockImplementation(function (this: HTMLElement, { top = 0 }: ScrollToOptions) {
+        this.scrollTop = Math.min(top, this.scrollHeight - this.clientHeight);
+      });
+      installMountGeometry();
+    };
+
+    it("after mount's own scroll to 800, a reader's first scroll event at 100 unpins and the next append scrolls zero times", () => {
+      installMovingScrollTo();
+      const { rerender } = render(
+        <ChatMessageList entries={twoEntries} userInitials="LM" labels={{ aiDisclosure }} />
+      );
+
+      expect(regionOf().scrollTop).toBe(800);
+      scrollRegionTo(100);
+      appendThirdEntry(rerender);
+
+      expect(scrollToMock).toHaveBeenCalledTimes(0);
+    });
+
+    it("after a delta's own scroll to 1000, a reader's scroll event at 900 unpins and the next delta scrolls zero times", () => {
+      installMovingScrollTo();
+      const { rerender } = render(
+        <ChatMessageList entries={twoEntries} userInitials="LM" labels={{ aiDisclosure }} />
+      );
+
+      scrollRegionTo(800);
+      stubGeometry(regionOf(), { scrollHeight: 1400 });
+      growLastEntry(rerender);
+      expect(regionOf().scrollTop).toBe(1000);
+
+      scrollRegionTo(900);
+      scrollToMock.mockClear();
+      rerender(
+        <ChatMessageList
+          entries={[
+            twoEntries[0],
+            assistantEntry("a1", "Pedido 4711 encontrado, confirmado y enviado"),
+          ]}
+          userInitials="LM"
+          labels={{ aiDisclosure }}
+        />
+      );
+
+      expect(scrollToMock).toHaveBeenCalledTimes(0);
+    });
+
+    it("after scrollToBottom's own scroll to 800, a reader's scroll event at 300 unpins and the next append scrolls zero times", () => {
+      installMovingScrollTo();
+      const ref = createRef<ChatMessageListHandle>();
+      const { rerender } = render(
+        <ChatMessageList
+          ref={ref}
+          entries={twoEntries}
+          userInitials="LM"
+          labels={{ aiDisclosure }}
+          reducedMotion
+        />
+      );
+
+      scrollRegionTo(800);
+      scrollRegionTo(100);
+      act(() => ref.current?.scrollToBottom());
+      expect(regionOf().scrollTop).toBe(800);
+
+      scrollRegionTo(300);
+      scrollToMock.mockClear();
+      rerender(
+        <ChatMessageList
+          ref={ref}
+          entries={threeEntries}
+          userInitials="LM"
+          labels={{ aiDisclosure }}
+          reducedMotion
+        />
+      );
+
+      expect(scrollToMock).toHaveBeenCalledTimes(0);
+    });
+  });
 });

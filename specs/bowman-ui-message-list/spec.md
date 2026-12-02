@@ -104,7 +104,12 @@ default ([validated by labels with only aiDisclosure resolves every other label 
    region down, and a streamed delta can outgrow an instant scroll before
    its scroll event lands, so a scroll event that moved down or not at all
    never unpins, however far from the bottom it finds the region (issue
-   390). Mount always scrolls to the latest message
+   390). The component records where each of its own scrolls leaves the
+   region instead of learning it from that scroll's event, which WebKit can
+   fire late, folded into the reader's next scroll, so a reader's first
+   scroll up after the component's own scroll on mount, on a delta or from
+   `scrollToBottom()` still counts as an upward move and opts out (issue
+   446). Mount always scrolls to the latest message
    unconditionally, instant, before any scroll event. The browser suite
    proves both halves against real layout rather than stubbed geometry
    (issue 151): a reader who scrolls the demo transcript to the top
@@ -117,6 +122,9 @@ default ([validated by labels with only aiDisclosure resolves every other label 
    [validated by a scroll event at 32px from the bottom stays pinned; one at 33px unpins @1196b2cb](../../tests/ChatMessageList.test.tsx#L787),
    [validated by downward scroll events fired by an in-flight smooth scroll do not unpin; an upward one does @0dc9c3ec](../../tests/ChatMessageList.test.tsx#L803),
    [validated by a downward scroll event landing 55px short of the bottom, after a delta outgrew the list's own scroll, stays pinned and the next delta follows @8e5e6f82](../../tests/ChatMessageList.test.tsx#L829),
+   [validated by after mount's own scroll to 800, a reader's first scroll event at 100 unpins and the next append scrolls zero times @6f6aee3e](../../tests/ChatMessageList.test.tsx#L1300),
+   [validated by after a delta's own scroll to 1000, a reader's scroll event at 900 unpins and the next delta scrolls zero times @4abb82f0](../../tests/ChatMessageList.test.tsx#L1313),
+   [validated by after scrollToBottom's own scroll to 800, a reader's scroll event at 300 unpins and the next append scrolls zero times @3f8d14a1](../../tests/ChatMessageList.test.tsx#L1340),
    [browser@2b223ccc](../../examples/chat-demo/tests/chat-demo.spec.ts#L490),
    [validated by a reader left at the bottom is still at the bottom when the reply commits @f7491e0c](../../examples/chat-demo/tests/chat-demo.spec.ts#L527)).
 3. **Smooth on append, instant on delta, always instant under reduced
