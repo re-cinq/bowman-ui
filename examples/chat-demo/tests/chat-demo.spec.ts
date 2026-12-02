@@ -17,7 +17,7 @@ import {
   unbrokenReferenceToken,
 } from "../src/fixtures";
 import { defaultChatCardLabels } from "@re-cinq/bowman-ui";
-import { streamStepCount, streamStepIntervalMs } from "../src/streaming";
+import { splitIntoChunks, streamStepCount, streamStepIntervalMs } from "../src/streaming";
 import { staticDemoNote } from "../src/staticDemoNote";
 import { toastDurationMs } from "../src/toastDuration";
 
@@ -495,14 +495,14 @@ test.describe("sticky scroll", () => {
 
     const reply = lastAssistantArticle(page);
     const transcript = transcriptOf(page);
+    const copyButton = reply.getByRole("button", { name: chatMessageListLabels.copy });
 
-    await expect(reply).toBeVisible();
-    await expect.poll(async () => (await reply.innerText()).length).toBeGreaterThan(0);
+    // The conversation's previous answer is the last assistant article until the stream starts.
+    await expect(reply).toContainText(splitIntoChunks(streamedReplyText, streamStepCount)[0]);
     expect(await overflows(transcript)).toBe(true);
 
-    // A delta landing between the write and its scroll event re-pins the reader, so the
-    // write repeats until it has held across two delta intervals. The window ends about
-    // three seconds before the stream commits, so the guard below sees a reply in progress.
+    // A delta between the write and its scroll event re-pins the reader, so the write repeats
+    // until it holds for two delta intervals, at least three seconds before the reply commits.
     await expect
       .poll(
         async () => {
@@ -518,7 +518,7 @@ test.describe("sticky scroll", () => {
       .toBe(0);
     expect((await reply.innerText()).length).toBeLessThan(streamedReplyText.length);
 
-    await expect(page.getByText(fixtureReplyText)).toBeVisible({ timeout: streamCommitTimeoutMs });
+    await expect(copyButton).toHaveCount(1, { timeout: streamCommitTimeoutMs });
     await expect(reply).toContainText(streamedReplyText);
     expect(await overflows(transcript)).toBe(true);
     expect(await scrollTopOf(transcript)).toBe(0);

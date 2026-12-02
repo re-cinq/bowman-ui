@@ -150,6 +150,18 @@ const scrollRegionToBottom = (node: HTMLElement | null, behavior: ScrollBehavior
   node.scrollTop = node.scrollHeight;
 };
 
+// Recorded here, not on the scroll event: WebKit can fold that event into the reader's next one.
+const scrollRegionToBottomAndRecord = (
+  region: { current: HTMLElement | null },
+  lastScrollTop: { current: number },
+  behavior: ScrollBehavior
+) => {
+  const node = region.current;
+
+  scrollRegionToBottom(node, behavior);
+  lastScrollTop.current = node?.scrollTop ?? lastScrollTop.current;
+};
+
 export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageListProps>(
   function ChatMessageList(
     {
@@ -194,7 +206,7 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
       previousLengthRef.current = entries.length;
 
       if (previousLength === null) {
-        scrollRegionToBottom(regionRef.current, "auto");
+        scrollRegionToBottomAndRecord(regionRef, lastScrollTopRef, "auto");
 
         return;
       }
@@ -205,7 +217,7 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
       const grew = entries.length > previousLength;
       const behavior: ScrollBehavior = prefersReducedMotion || !grew ? "auto" : "smooth";
 
-      scrollRegionToBottom(regionRef.current, behavior);
+      scrollRegionToBottomAndRecord(regionRef, lastScrollTopRef, behavior);
     }, [entries, busy, prefersReducedMotion]);
 
     useImperativeHandle(
@@ -215,7 +227,7 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
           const behavior: ScrollBehavior = prefersReducedMotion ? "auto" : "smooth";
 
           pinnedRef.current = true;
-          scrollRegionToBottom(regionRef.current, behavior);
+          scrollRegionToBottomAndRecord(regionRef, lastScrollTopRef, behavior);
         },
         isPinnedToBottom: () => isNearBottom(regionRef.current),
       }),
