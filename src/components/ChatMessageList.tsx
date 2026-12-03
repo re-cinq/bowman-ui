@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Component,
   forwardRef,
   useEffect,
   useImperativeHandle,
@@ -150,6 +151,9 @@ const scrollRegionToBottom = (node: HTMLElement | null, behavior: ScrollBehavior
   node.scrollTop = node.scrollHeight;
 };
 
+const scrollTopOf = (node: HTMLElement | null, fallback: number): number =>
+  node?.scrollTop ?? fallback;
+
 // Recorded here, not on the scroll event: WebKit can fold that event into the reader's next one.
 const scrollRegionToBottomAndRecord = (
   region: { current: HTMLElement | null },
@@ -159,8 +163,48 @@ const scrollRegionToBottomAndRecord = (
   const node = region.current;
 
   scrollRegionToBottom(node, behavior);
-  lastScrollTop.current = node?.scrollTop ?? lastScrollTop.current;
+  lastScrollTop.current = scrollTopOf(node, lastScrollTop.current);
 };
+
+// Only the reader moves the region up; the list's own scrolls move it down, and content can outgrow one before its event lands.
+const updatePinnedFromPosition = (
+  node: HTMLElement | null,
+  pinned: { current: boolean },
+  lastScrollTop: { current: number }
+) => {
+  const scrollTop = scrollTopOf(node, lastScrollTop.current);
+  const movedUp = scrollTop < lastScrollTop.current;
+
+  lastScrollTop.current = scrollTop;
+
+  if (isNearBottom(node)) {
+    pinned.current = true;
+
+    return;
+  }
+
+  if (movedUp) {
+    pinned.current = false;
+  }
+};
+
+type BeforeDomUpdateProps = { onBeforeDomUpdate: () => void; children: ReactNode };
+
+// getSnapshotBeforeUpdate is React's only hook that runs before an update touches the DOM.
+class BeforeDomUpdate extends Component<BeforeDomUpdateProps> {
+  getSnapshotBeforeUpdate() {
+    this.props.onBeforeDomUpdate();
+
+    return null;
+  }
+
+  // React warns about getSnapshotBeforeUpdate without componentDidUpdate.
+  componentDidUpdate() {}
+
+  render() {
+    return this.props.children;
+  }
+}
 
 export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageListProps>(
   function ChatMessageList(
@@ -234,22 +278,13 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
       [prefersReducedMotion]
     );
 
-    // Only the reader moves the region up; the list's own scrolls move it down, and content can outgrow one before its event lands.
     const handleScroll = (event: UIEvent<HTMLDivElement>) => {
-      const node = event.currentTarget;
-      const movedUp = node.scrollTop < lastScrollTopRef.current;
+      updatePinnedFromPosition(event.currentTarget, pinnedRef, lastScrollTopRef);
+    };
 
-      lastScrollTopRef.current = node.scrollTop;
-
-      if (isNearBottom(node)) {
-        pinnedRef.current = true;
-
-        return;
-      }
-
-      if (movedUp) {
-        pinnedRef.current = false;
-      }
+    // An append or a delta can land before the reader's scroll event; their position already counts.
+    const handleBeforeDomUpdate = () => {
+      updatePinnedFromPosition(regionRef.current, pinnedRef, lastScrollTopRef);
     };
 
     const showEmptyState = entries.length === 0 && !busy;
@@ -335,31 +370,33 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
           onScroll={handleScroll}
           className="relative min-h-0 flex-1 overflow-y-auto"
         >
-          {showEmptyState ? (
-            <div
-              key="empty"
-              className="flex h-full flex-col items-center justify-center gap-6 px-4"
-            >
-              {greeting}
-              {prompts}
-            </div>
-          ) : (
-            <div
-              key="transcript"
-              className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
-            >
-              {entries.map(renderRow)}
-              {busy && (
-                <ThinkingIndicator
-                  assistantAvatar={assistantAvatar}
-                  labels={{
-                    thinking: resolved.thinking,
-                    thinkingRegion: resolved.thinkingRegion,
-                  }}
-                />
-              )}
-            </div>
-          )}
+          <BeforeDomUpdate onBeforeDomUpdate={handleBeforeDomUpdate}>
+            {showEmptyState ? (
+              <div
+                key="empty"
+                className="flex h-full flex-col items-center justify-center gap-6 px-4"
+              >
+                {greeting}
+                {prompts}
+              </div>
+            ) : (
+              <div
+                key="transcript"
+                className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
+              >
+                {entries.map(renderRow)}
+                {busy && (
+                  <ThinkingIndicator
+                    assistantAvatar={assistantAvatar}
+                    labels={{
+                      thinking: resolved.thinking,
+                      thinkingRegion: resolved.thinkingRegion,
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </BeforeDomUpdate>
         </div>
       </div>
     );
