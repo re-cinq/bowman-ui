@@ -1369,5 +1369,82 @@ describe("ChatMessageList", () => {
 
       expect(scrollToMock).toHaveBeenCalledTimes(0);
     });
+
+    // An update can land before the reader's scroll event; WebKit's has run 365ms late (issue 449).
+    describe("the reader's position read before each update, with no scroll event yet", () => {
+      const renderMounted = () => {
+        installMovingScrollTo();
+
+        return render(
+          <ChatMessageList entries={twoEntries} userInitials="LM" labels={{ aiDisclosure }} />
+        ).rerender;
+      };
+
+      const renderDelta = (rerender: ReturnType<typeof render>["rerender"], content: string) => {
+        scrollToMock.mockClear();
+        rerender(
+          <ChatMessageList
+            entries={[twoEntries[0], assistantEntry("a1", content)]}
+            userInitials="LM"
+            labels={{ aiDisclosure }}
+          />
+        );
+      };
+
+      it("a reader moved to 100 is followed by neither the next delta nor the one after", () => {
+        const rerender = renderMounted();
+
+        regionOf().scrollTop = 100;
+        renderDelta(rerender, "Pedido 4711 encontrado");
+        expect(scrollToMock).toHaveBeenCalledTimes(0);
+
+        renderDelta(rerender, "Pedido 4711 encontrado y confirmado");
+        expect(scrollToMock).toHaveBeenCalledTimes(0);
+        expect(regionOf().scrollTop).toBe(100);
+      });
+
+      it("a reader moved to 100 is not followed by the next append", () => {
+        const rerender = renderMounted();
+
+        regionOf().scrollTop = 100;
+        appendThirdEntry(rerender);
+
+        expect(scrollToMock).toHaveBeenCalledTimes(0);
+      });
+
+      it("a region a shrink left clamped at 700 of 1100 keeps following", () => {
+        const rerender = renderMounted();
+
+        stubGeometry(regionOf(), { scrollHeight: 1100 });
+        regionOf().scrollTop = 700;
+        renderDelta(rerender, "Pedido 4711 encontrado");
+
+        expect(scrollToMock).toHaveBeenCalledExactlyOnceWith({ top: 1100, behavior: "auto" });
+      });
+
+      it("at 32px above the bottom the next delta still follows; at 33px it does not", () => {
+        const rerender = renderMounted();
+
+        regionOf().scrollTop = 768;
+        renderDelta(rerender, "Pedido 4711 encontrado");
+        expect(scrollToMock).toHaveBeenCalledExactlyOnceWith({ top: 1200, behavior: "auto" });
+
+        regionOf().scrollTop = 767;
+        renderDelta(rerender, "Pedido 4711 encontrado y confirmado");
+        expect(scrollToMock).toHaveBeenCalledTimes(0);
+      });
+
+      it("a reader moved to 100 and back to 800 is followed by the next delta again", () => {
+        const rerender = renderMounted();
+
+        regionOf().scrollTop = 100;
+        renderDelta(rerender, "Pedido 4711 encontrado");
+        expect(scrollToMock).toHaveBeenCalledTimes(0);
+
+        regionOf().scrollTop = 800;
+        renderDelta(rerender, "Pedido 4711 encontrado y confirmado");
+        expect(scrollToMock).toHaveBeenCalledExactlyOnceWith({ top: 1200, behavior: "auto" });
+      });
+    });
   });
 });

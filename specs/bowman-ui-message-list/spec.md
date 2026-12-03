@@ -109,7 +109,12 @@ default ([validated by labels with only aiDisclosure resolves every other label 
    fire late, folded into the reader's next scroll, so a reader's first
    scroll up after the component's own scroll on mount, on a delta or from
    `scrollToBottom()` still counts as an upward move and opts out (issue
-   446). Mount always scrolls to the latest message
+   446). The same rule also runs on the region's position right before React
+   applies each update, so a reader's scroll counts even when an append or a
+   delta lands before its scroll event: an upward move to more than 32px
+   above the bottom unpins, a region within 32px of it stays pinned, a
+   region a shrink left clamped at the bottom included, and a move back to
+   the bottom re-pins (issue 449). Mount always scrolls to the latest message
    unconditionally, instant, before any scroll event. The browser suite
    proves both halves against real layout rather than stubbed geometry
    (issue 151): a reader who scrolls the demo transcript to the top
@@ -125,6 +130,11 @@ default ([validated by labels with only aiDisclosure resolves every other label 
    [validated by after mount's own scroll to 800, a reader's first scroll event at 100 unpins and the next append scrolls zero times @6f6aee3e](../../tests/ChatMessageList.test.tsx#L1300),
    [validated by after a delta's own scroll to 1000, a reader's scroll event at 900 unpins and the next delta scrolls zero times @4abb82f0](../../tests/ChatMessageList.test.tsx#L1313),
    [validated by after scrollToBottom's own scroll to 800, a reader's scroll event at 300 unpins and the next append scrolls zero times @3f8d14a1](../../tests/ChatMessageList.test.tsx#L1340),
+   [validated by a reader moved to 100 is followed by neither the next delta nor the one after @6210501b](../../tests/ChatMessageList.test.tsx#L1394),
+   [validated by a reader moved to 100 is not followed by the next append @df8bb74d](../../tests/ChatMessageList.test.tsx#L1406),
+   [validated by a region a shrink left clamped at 700 of 1100 keeps following @b1c0939a](../../tests/ChatMessageList.test.tsx#L1415),
+   [validated by at 32px above the bottom the next delta still follows; at 33px it does not @026fd699](../../tests/ChatMessageList.test.tsx#L1425),
+   [validated by a reader moved to 100 and back to 800 is followed by the next delta again @ef46ca08](../../tests/ChatMessageList.test.tsx#L1437),
    [browser@2b223ccc](../../examples/chat-demo/tests/chat-demo.spec.ts#L490),
    [validated by a reader left at the bottom is still at the bottom when the reply commits @f7491e0c](../../examples/chat-demo/tests/chat-demo.spec.ts#L527)).
 3. **Smooth on append, instant on delta, always instant under reduced

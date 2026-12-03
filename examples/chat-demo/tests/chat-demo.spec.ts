@@ -501,8 +501,8 @@ test.describe("sticky scroll", () => {
     await expect(reply).toContainText(splitIntoChunks(streamedReplyText, streamStepCount)[0]);
     expect(await overflows(transcript)).toBe(true);
 
-    // A delta between the write and its scroll event re-pins the reader, so the write repeats
-    // until it holds for two delta intervals, at least three seconds before the reply commits.
+    // A write that lands between an update and its follow is undone, and one during Chromium's
+    // smooth scroll falls short, so it repeats until it holds across two deltas before the commit.
     await expect
       .poll(
         async () => {
