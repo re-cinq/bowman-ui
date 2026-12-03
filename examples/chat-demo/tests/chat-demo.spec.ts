@@ -529,11 +529,11 @@ test.describe("sticky scroll", () => {
   }) => {
     await page.goto("/?view=chat");
     await send(page, "How much does gift wrapping cost?");
-
     const transcript = transcriptOf(page);
+    const reply = lastAssistantArticle(page);
 
-    await expect(page.getByText(fixtureReplyText)).toBeVisible({ timeout: streamCommitTimeoutMs });
-    await expect(lastAssistantArticle(page)).toContainText(streamedReplyText);
+    await expect(reply).toContainText(streamedReplyText, { timeout: streamCommitTimeoutMs });
+    await expect(reply.getByRole("button", { name: chatMessageListLabels.copy })).toHaveCount(1);
     expect(await overflows(transcript)).toBe(true);
     await expect.poll(() => distanceFromBottom(transcript)).toBeLessThanOrEqual(1);
   });
