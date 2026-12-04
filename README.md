@@ -291,7 +291,7 @@ When a transcript holds more than one kind of card, give each its own accessible
 />
 ```
 
-The components own no scroll position: keeping the transcript pinned to the newest message while a reply streams is the consumer's job.
+`ChatMessageList` owns its transcript's scroll position: it follows the newest message while the reader is at the bottom, stops as soon as they scroll up, and follows again once they are back. Its ref handle offers `scrollToBottom()` and `isPinnedToBottom()`. A `ChatMessage` rendered on its own owns no scroll position, so pinning is then the consumer's job.
 
 ## Links in model output
 
