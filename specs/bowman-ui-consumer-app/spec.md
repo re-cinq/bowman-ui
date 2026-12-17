@@ -28,20 +28,17 @@ rewrites is reported for a manual fix rather than guessed at.
 and declares no `@re-cinq/bowman-ui` dependency at all - the version under
 test is always the tarball `npm pack` just produced
 ([validated by @6960dd7c](../../scripts/consumer-app.sh#L99)). `react` and `react-dom`
-are pinned at exactly `19.3.1`
-([validated by the react pin @c3d91cad](../../examples/chat-demo/package.json#L14),
-[validated by the react-dom pin @31b03e68](../../examples/chat-demo/package.json#L15)), the version
-docs/design-notes.md decision 4 records as the one CI installs and the only one tested
-([validated by is the same in decision 4, the README, the lockfile, the chat-demo pin and the rsc-fixture pin @49c9589d](../../tests/react-version-consistency.test.ts#L54)).
+are pinned at exactly the version docs/design-notes.md decision 4 records as the
+one CI installs and the only one tested
+([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L25),
+[validated by is the same in decision 4, the README, the lockfile, the chat-demo pin and the rsc-fixture pin @49c9589d](../../tests/react-version-consistency.test.ts#L54)).
 
-The Tailwind dependency is `tailwindcss@4.3.5` with the matching
-`@tailwindcss/vite@4.3.5` Vite adapter
-([validated by @87db1f19](../../examples/chat-demo/package.json#L20),
-[L25@3c3eb076](../../examples/chat-demo/package.json#L25)) - the major (v4) the
-package requires of consumers, at the
-exact version this repo's own devDependencies resolve. Every demo dependency
-is an exact pin and the demo lockfile is committed, so `npm ci` installs the
-exact recorded tree ([validated by @23e89c74](../../scripts/consumer-app.sh#L97)). The
+The Tailwind dependency is `tailwindcss` with the matching `@tailwindcss/vite`
+Vite adapter, both at the exact version this repo's own devDependencies resolve
+([validated by keeps the chat demo's tailwindcss and @tailwindcss/vite at one version, the one the root lockfile resolves @44024748](../../tests/example-pins.test.ts#L35)). Every demo dependency is an exact pin and the demo lockfile is
+committed, so `npm ci` installs the exact recorded tree
+([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L25),
+[validated by @23e89c74](../../scripts/consumer-app.sh#L97)). The
 tarball install runs with `--no-save`, so the per-version tarball path never
 enters the committed manifest or lockfile
 ([validated by @b5a6094c](../../scripts/consumer-app.sh#L100)).
