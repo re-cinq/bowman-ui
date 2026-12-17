@@ -62,7 +62,8 @@ what a default consumer gets
 ### Context: measured builds
 
 `next` was `16.3.3` when the fixture was written. The build banner measured on
-2026-12-02 read `Next.js 16.4.6 (Turbopack)`.
+2026-12-02 read `Next.js 16.4.6 (Turbopack)`, and on 2026-12-17, after the move
+to the release that fixes its advisories, `Next.js 16.5.2 (Turbopack)`.
 `next build`'s own type-checking pass was measured running and finishing under
 the pinned `typescript` ("Running TypeScript ... Finished TypeScript"), so the
 native-port TypeScript needed no fallback to 5.x.
