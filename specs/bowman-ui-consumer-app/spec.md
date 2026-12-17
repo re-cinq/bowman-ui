@@ -27,21 +27,25 @@ rewrites is reported for a manual fix rather than guessed at.
 ([validated by @a3fa150e](../../examples/chat-demo/package.json#L3)), `"type": "module"`
 and declares no `@re-cinq/bowman-ui` dependency at all - the version under
 test is always the tarball `npm pack` just produced
-([validated by @6960dd7c](../../scripts/consumer-app.sh#L99)). `react` and `react-dom`
+([validated by declares both example apps private, as ES modules, with no dependency on @re-cinq/bowman-ui @3c442a1b](../../tests/example-pins.test.ts#L55),
+[validated by installs each example from its committed lockfile with npm ci, then the packed tarball by file path with --no-save @cccd3593](../../tests/example-pins.test.ts#L72),
+[validated by @6960dd7c](../../scripts/consumer-app.sh#L99)). Its `react` and `react-dom`
 are pinned at exactly the version docs/design-notes.md decision 4 records as the
 one CI installs and the only one tested
-([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L25),
+([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L31),
 [validated by is the same in decision 4, the README, the lockfile, the chat-demo pin and the rsc-fixture pin @49c9589d](../../tests/react-version-consistency.test.ts#L54)).
 
 The Tailwind dependency is `tailwindcss` with the matching `@tailwindcss/vite`
 Vite adapter, both at the exact version this repo's own devDependencies resolve
-([validated by keeps the chat demo's tailwindcss and @tailwindcss/vite at one version, the one the root lockfile resolves @44024748](../../tests/example-pins.test.ts#L35)). Every demo dependency is an exact pin and the demo lockfile is
+([validated by keeps the chat demo's tailwindcss and @tailwindcss/vite at one version, the one the root lockfile resolves @44024748](../../tests/example-pins.test.ts#L41)). Every demo dependency is an exact pin and the demo lockfile is
 committed, so `npm ci` installs the exact recorded tree
-([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L25),
+([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L31),
+[validated by installs each example from its committed lockfile with npm ci, then the packed tarball by file path with --no-save @cccd3593](../../tests/example-pins.test.ts#L72),
 [validated by @23e89c74](../../scripts/consumer-app.sh#L97)). The
 tarball install runs with `--no-save`, so the per-version tarball path never
 enters the committed manifest or lockfile
-([validated by @b5a6094c](../../scripts/consumer-app.sh#L100)).
+([validated by installs each example from its committed lockfile with npm ci, then the packed tarball by file path with --no-save @cccd3593](../../tests/example-pins.test.ts#L72),
+[validated by @b5a6094c](../../scripts/consumer-app.sh#L100)).
 
 `src/styles.css` contains exactly the three documented lines -
 `@import "tailwindcss";`, `@import "@re-cinq/bowman-ui/styles.css";` and
