@@ -62,7 +62,7 @@ it("installs with npm ci --ignore-scripts, builds nothing, then runs the audit a
   );
 
   expect({
-    steps: buildChain.steps.slice(1),
+    steps: buildChain.steps.slice(1).filter((step) => !("if" in step)),
     install: setup.runs.steps.find((step) => step.name === "Install")?.run,
   }).toEqual({
     steps: [
@@ -201,4 +201,79 @@ it("runs every ci.yml job on the weekly schedule too, none gated off it", () => 
       .filter(([, job]) => job.if !== undefined)
       .map(([id]) => id)
   ).toEqual([]);
+});
+
+it("installs both examples, then runs check:package-advisories over the three trees, after the audit and the action pins, on the Monday schedule and by hand only, giving the workflow's token to the check alone", () => {
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as {
+    scripts: Record<string, string>;
+  };
+  const mondayOrByHand =
+    "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'";
+  const check = "Each package's own advisories (high and above)";
+
+  expect({
+    triggers: { schedule: ci.on.schedule, byHand: "workflow_dispatch" in ci.on },
+    script: scripts["check:package-advisories"],
+    before: buildChain.steps.slice(-4, -2).map((step) => step.run),
+    last: buildChain.steps.slice(-2),
+    environments: {
+      workflow: "env" in ci,
+      job: "env" in buildChain,
+      steps: buildChain.steps.filter((step) => "env" in step).map((step) => step.name),
+    },
+  }).toEqual({
+    triggers: { schedule: [{ cron: "0 7 * * 1" }], byHand: true },
+    script: "node scripts/check-package-advisories.mjs . examples/chat-demo examples/rsc-fixture",
+    before: ["npm run check:audit", "npm run check:action-pins"],
+    last: [
+      {
+        name: "Install the examples",
+        if: mondayOrByHand,
+        run: "npm ci --no-fund --no-audit --ignore-scripts --prefix examples/chat-demo\nnpm ci --no-fund --no-audit --ignore-scripts --prefix examples/rsc-fixture\n",
+      },
+      {
+        name: check,
+        if: mondayOrByHand,
+        env: { GITHUB_TOKEN: "${{ github.token }}" },
+        run: "npm run check:package-advisories",
+      },
+    ],
+    environments: { workflow: false, job: false, steps: [check] },
+  });
+});
+
+it("keeps check-package-advisories.mjs byte-identical to the HAL Engine commit its one header line names", () => {
+  const [shebang, header, ...rest] = readFileSync(
+    "scripts/check-package-advisories.mjs",
+    "utf8"
+  ).split("\n");
+
+  expect({
+    header,
+    sha256: createHash("sha256")
+      .update([shebang, ...rest].join("\n"))
+      .digest("hex"),
+  }).toEqual({
+    header:
+      "// Issue 463: copied unmodified from re-cinq/HALEngine@26e6d60189c0 scripts/check-package-advisories.mjs - no shared CI package exists, so the duplication is deliberate.",
+    sha256: "510add6224c98a2cfe02525e62f8e6bf22f354088d26117071f25b65b35588ec",
+  });
+});
+
+it("keeps ESLint and Prettier off all three copies of HAL Engine's scripts", async () => {
+  const copies = ["check-audit", "check-action-pins", "check-package-advisories"].map(
+    (name) => `scripts/${name}.mjs`
+  );
+  // Loaded in this test alone: no other test here needs either tool, and ESLint loads every plugin.
+  const [{ ESLint }, { getFileInfo }] = await Promise.all([import("eslint"), import("prettier")]);
+  const eslint = new ESLint();
+
+  expect({
+    eslint: await Promise.all(copies.map(async (copy) => eslint.isPathIgnored(copy))),
+    prettier: await Promise.all(
+      copies.map(
+        async (copy) => (await getFileInfo(copy, { ignorePath: ".prettierignore" })).ignored
+      )
+    ),
+  }).toEqual({ eslint: [true, true, true], prettier: [true, true, true] });
 });

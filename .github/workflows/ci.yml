@@ -213,3 +213,18 @@ jobs:
       # holds the repository token.
       - name: Action pins
         run: npm run check:action-pins
+      # Issue 463: npm audit reads only the advisories GitHub has reviewed, which
+      # can trail a maintainer's own by weeks, and only the root lockfile. This
+      # asks each package's own repository, for all three lockfiles. It runs on
+      # the Monday schedule and by hand, never on a pull request, so a run GitHub
+      # cannot answer never blocks a merge.
+      - name: Install the examples
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          npm ci --no-fund --no-audit --ignore-scripts --prefix examples/chat-demo
+          npm ci --no-fund --no-audit --ignore-scripts --prefix examples/rsc-fixture
+      - name: Each package's own advisories (high and above)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run check:package-advisories
