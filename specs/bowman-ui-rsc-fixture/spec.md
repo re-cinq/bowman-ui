@@ -29,36 +29,43 @@ base, so a cited line a branch rewrites is reported for a manual fix rather than
 `"type": "module"`, and declares no `@re-cinq/bowman-ui` dependency at all -
 the version under test is always the tarball `npm pack` just produced,
 executable-asserted before every run
-([validated by @6632c540](../../scripts/rsc-fixture.sh#L54)). `react` and `react-dom`
-are pinned at exactly `19.3.1`
-([validated by the react pin @c3d91cad](../../examples/rsc-fixture/package.json#L11),
-[validated by the react-dom pin @31b03e68](../../examples/rsc-fixture/package.json#L12)), the version
-docs/design-notes.md decision 4 records as the one CI installs and the only
-one tested; the pin is held equal to that record, the README's claim, the
-root lockfile and the chat-demo pin by the version-consistency test
-([validated by is the same in decision 4, the README, the lockfile, the chat-demo pin and the rsc-fixture pin @49c9589d](../../tests/react-version-consistency.test.ts#L54)). One
+([validated by declares both example apps private, as ES modules, with no dependency on @re-cinq/bowman-ui @3c442a1b](../../tests/example-pins.test.ts#L55),
+[validated by installs each example from its committed lockfile with npm ci, then the packed tarball by file path with --no-save @cccd3593](../../tests/example-pins.test.ts#L72),
+[validated by @6632c540](../../scripts/rsc-fixture.sh#L54)). Its `react` and `react-dom`
+are pinned at exactly the version docs/design-notes.md decision 4 records as
+the one CI installs and the only one tested; the pin is held equal to that
+record, the README's claim, the root lockfile and the chat-demo pin by the
+version-consistency test
+([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L31),
+[validated by is the same in decision 4, the README, the lockfile, the chat-demo pin and the rsc-fixture pin @49c9589d](../../tests/react-version-consistency.test.ts#L54)). One
 caveat recorded rather than papered over: Next substitutes its own vendored
 React build for parts of the App Router render, so the pin is a claim about
-what the fixture installs, not proof that stock `react@19.3.1` executed every
+what the fixture installs, not proof that stock React executed every
 server frame.
 
-`next` is pinned at exactly `16.4.6`
-([validated by the next pin @8428aa7e](../../examples/rsc-fixture/package.json#L18)) - `16.3.3` at
-implementation time, since moved by Dependabot's grouped bump, with no `^`.
+`next` is pinned at an exact release with no `^`, moved since implementation by
+Dependabot's grouped updates
+([validated by pins every dependency of both example apps to an exact version @9c297d2d](../../tests/example-pins.test.ts#L31)).
 Turbopack is Next 16's default bundler and the fixture does not opt out: the
-measured build banner reads `Next.js 16.4.6 (Turbopack)`, and the config
-carries no `--webpack`-equivalent nor any bundler key
-([validated by @bcc033e8](../../examples/rsc-fixture/next.config.ts#L3)). `typescript` is
-pinned at `7.0.2`, the same version `examples/chat-demo` pins; `next build`'s
-own type-checking pass was measured running and finishing under it
-("Running TypeScript ... Finished TypeScript"), so the native-port TS needed
-no fallback to 5.x
-([validated by @4d01de2b](../../examples/rsc-fixture/package.json#L19)).
+config carries no `--webpack`-equivalent nor any bundler key
+([validated by leaves the rsc fixture's Next config an empty object, with no bundler setting @c2d4e0e0](../../tests/example-pins.test.ts#L97),
+[validated by @bcc033e8](../../examples/rsc-fixture/next.config.ts#L3)).
+The fixture's `typescript` is pinned at the version `examples/chat-demo` pins
+([validated by pins typescript at one version in both example apps @1bac5903](../../tests/example-pins.test.ts#L51)).
 
 `next.config.ts` sets neither `transpilePackages` nor
 `serverExternalPackages` - the config object is empty, so the fixture proves
 what a default consumer gets
-([validated by @bcc033e8](../../examples/rsc-fixture/next.config.ts#L3)).
+([validated by leaves the rsc fixture's Next config an empty object, with no bundler setting @c2d4e0e0](../../tests/example-pins.test.ts#L97),
+[validated by @bcc033e8](../../examples/rsc-fixture/next.config.ts#L3)).
+
+### Context: measured builds
+
+`next` was `16.3.3` when the fixture was written. The build banner measured on
+2026-12-02 read `Next.js 16.4.6 (Turbopack)`.
+`next build`'s own type-checking pass was measured running and finishing under
+the pinned `typescript` ("Running TypeScript ... Finished TypeScript"), so the
+native-port TypeScript needed no fallback to 5.x.
 
 ### The server pages
 
