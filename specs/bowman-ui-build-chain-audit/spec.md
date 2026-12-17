@@ -34,6 +34,17 @@ Nothing failed a build when an advisory landed in what `npm ci` installs, so a v
 - It exits 1 on a reference pinned to anything but a 40-hex commit SHA, naming the file, the line and the reference ([validated by exits 1 on a reference pinned to a tag, naming the file, the line and the reference @76dff675](../../tests/check-action-pins.test.ts#L25)).
 - It parses the YAML rather than grepping lines, so it catches a tag written in flow style and a tag inside a composite action. It skips the `./` and `docker://` references a SHA cannot pin ([validated by exits 1 on a tag written in YAML flow style, which no line grep reads @39356608](../../tests/check-action-pins.test.ts#L34), [validated by exits 1 on a tag inside a composite action that a workflows-only scan would pass @030f9eb3](../../tests/check-action-pins.test.ts#L43), [validated by accepts a 40-hex commit SHA and skips the local ./ and docker:// references it cannot pin @c118704a](../../tests/check-action-pins.test.ts#L21)).
 
+## Each package's own advisories
+
+- The `check:package-advisories` script in `package.json` runs `scripts/check-package-advisories.mjs` over the root, `examples/chat-demo` and `examples/rsc-fixture`, so it reads all three lockfiles ([validated by installs both examples, then runs check:package-advisories over the three trees, after the audit and the action pins, on the Monday schedule and by hand only, giving the workflow's token to the check alone @87e31543](../../tests/build-chain.test.ts#L206), [validated by fails on an advisory rated high or critical in any of the three lockfiles, naming the lockfile, and lists lower ratings without failing @d1871928](../../tests/check-package-advisories.test.ts#L141)).
+- For each package a lockfile names, it asks the GitHub repository that the installed `package.json` names for the advisories that repository has published. It exits 1 on one rated high or critical that covers the installed version, naming the lockfile, and lists lower ratings without failing ([validated by fails on an advisory rated high or critical in any of the three lockfiles, naming the lockfile, and lists lower ratings without failing @d1871928](../../tests/check-package-advisories.test.ts#L141), [validated by asks each repository once, however many of the three lockfiles name it, and judges its advisories against each @804a0e61](../../tests/check-package-advisories.test.ts#L195)).
+- It asks each repository once, however many of the three lockfiles name it, and judges that repository's advisories against each lockfile that names it ([validated by asks each repository once, however many of the three lockfiles name it, and judges its advisories against each @804a0e61](../../tests/check-package-advisories.test.ts#L195)).
+- It exits 0 when no advisory rated high or critical covers an installed version, saying how many packages, repositories and lockfiles it read ([validated by passes when no advisory rated high or critical covers an installed version, saying how many packages, repositories and lockfiles it read @b50aac43](../../tests/check-package-advisories.test.ts#L227)).
+- A package whose `package.json` names no GitHub repository is listed as unread, and the run does not fail on it ([validated by lists the packages whose package.json names no GitHub repository, whose advisories it cannot read, without failing @d902489d](../../tests/check-package-advisories.test.ts#L288)).
+- A repository GitHub cannot answer for fails the run, naming the repository and the reason, and the last line says to run the check again by hand ([validated by fails, naming the repository and the reason, when GitHub cannot answer for a repository's advisories @072cc3b8](../../tests/check-package-advisories.test.ts#L262)).
+- A package a lockfile names but `npm ci` did not install fails the run as well, so an example left uninstalled never reads as clean ([validated by fails on a package an example's lockfile names that npm ci did not install, so an example left uninstalled never reads as clean @cf55d270](../../tests/check-package-advisories.test.ts#L276)).
+- The `build-chain` job runs it last, after the audit and the action pins, on the Monday schedule and on a run by hand, never on a pull request or a push to `main`. Before it, the job installs both examples with `npm ci --ignore-scripts`. Only the check's step gets the workflow's token, which is read-only ([validated by installs both examples, then runs check:package-advisories over the three trees, after the audit and the action pins, on the Monday schedule and by hand only, giving the workflow's token to the check alone @87e31543](../../tests/build-chain.test.ts#L206), [validated by gives the build-chain job a read-only token and a checkout that keeps no credentials @ba6c18a6](../../tests/build-chain.test.ts#L49)).
+
 ## Before a publish
 
 - `.github/workflows/publish.yml` runs `npm run check:build-chain` as the last step of `verify`, and the publish job needs `verify`. So an advisory published after the release commit merged still blocks the release ([validated by runs both checks last in publish.yml's verify job, which the publish job needs before it stages anything @bb3cf24e](../../tests/build-chain.test.ts#L77)).
@@ -49,13 +60,17 @@ Nothing failed a build when an advisory landed in what `npm ci` installs, so a v
 ## Rationale
 
 - **The two scripts are HAL Engine's, byte for byte.** `scripts/check-audit.mjs` comes from re-cinq/HALEngine@cd0047b48846 and `scripts/check-action-pins.mjs` from re-cinq/HALEngine@89285c155749, unmodified apart from one header line naming the source. No shared CI package exists, so the duplication is deliberate. The issue called the pin check `check-action-pins.sh`, but HAL's is `check-action-pins.mjs`, and that is the one copied. It runs on Bowman's own `scripts/lib/repo-root.mjs`, which was already identical to HAL's, and it imports `yaml`, now a direct devDependency ([validated by keeps both scripts byte-identical to the HAL Engine commit their one header line names @a647715c](../../tests/build-chain.test.ts#L168)).
-- **ESLint and Prettier skip the two copies.** This repository's double quotes and `curly: all` would rewrite them, and the identity is what keeps them reviewable against their source.
+- **The advisory check is HAL Engine's too, byte for byte.** Its source is re-cinq/HALEngine@26e6d60189c0, and it is unmodified apart from one header line naming that commit ([validated by keeps check-package-advisories.mjs byte-identical to the HAL Engine commit its one header line names @380a46ea](../../tests/build-chain.test.ts#L238)).
+- **The audit alone could not see what maintainers publish.** It reads only the advisories GitHub has reviewed for its database, which can trail a maintainer's own by weeks, and only the root lockfile, while `examples/chat-demo` builds the published Pages site and `examples/rsc-fixture` builds with Next.js. The advisory check asks each package's own repository instead. Because it never runs on a pull request, a run GitHub cannot answer never blocks a merge.
+- **ESLint and Prettier skip the three copies.** This repository's double quotes and `curly: all` would rewrite them, and the identity is what keeps them reviewable against their source ([validated by keeps ESLint and Prettier off all three copies of HAL Engine's scripts @86248b11](../../tests/build-chain.test.ts#L256)).
 - **The weekly schedule runs all of CI, not the audit alone.** HAL gates its other jobs off the schedule. Here the same `if:` line pushes the consumer and rsc jobs' shared opening over jscpd's 50-token floor. This repository fixes a duplicate by extracting a helper, never by raising the threshold, and Actions has no helper for a job's opening keys. On a public repository the weekly run costs nothing, and it doubles as a check against runner-image drift ([validated by runs every ci.yml job on the weekly schedule too, none gated off it @257e8064](../../tests/build-chain.test.ts#L198)).
 - **The issue's premise had moved.** It says `dependencies` is empty, but `dependencies` holds `react-markdown` and `remark-gfm`, which reach every consumer. The full-tree audit covers them along with the build toolchain.
 
 ## Known limitations
 
 - A transitive finding names no dependency when `npm explain` cannot trace it either, for instance with no installed tree to walk. The line then reads "reached through an undisclosed path" and the finding still fails the run. That was every finding on this tree until re-cinq/HALEngine#298 taught the script to ask `npm explain`, as the first run below, recorded before that, shows ([validated by says reached through an undisclosed path when npm explain cannot say which dependency pulls a transitive finding in @2c679ccd](../../tests/check-audit.test.ts#L307)).
+
+- The advisory check sees only the advisories a maintainer publishes in the package's own GitHub repository. No acknowledgement covers its findings, so one rated high or critical with no fixed release keeps the Monday run red until a fix ships.
 
 ## Context: the recorded runs (2026-10-29)
 
@@ -103,4 +118,15 @@ This change, with the advisories cleared by #394 and no acknowledgements, exits 
 ```text
 check-audit: clean at high and above (3 moderate, 3 low), 0 acceptance(s).
 check-action-pins: every uses: reference is SHA-pinned.
+```
+
+## Context: the first advisory run (2026-12-17)
+
+Run by hand on a Mac against the three trees of `main` after re-cinq/bowman-ui#466, with the examples installed by the job's own commands. Only KaTeX's low advisory is listed, so the run exits 0:
+
+```text
+check-package-advisories: low: katex 0.16.47 in package-lock.json, build only - GHSA-238p-pmpm-9mq7, published 2026-09-21 in KaTeX/KaTeX, fixed in 0.18.2: https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7
+check-package-advisories: packages that name no GitHub repository, whose advisories are not read: @isaacs/nonrecursive-glob-match 1.1.0, client-only 0.0.1.
+check-package-advisories: optional packages not installed on this machine, whose advisories are not read: 187.
+check-package-advisories: no advisory rated high or critical covers an installed version. Packages read: 474, from GitHub repositories: 279, in lockfiles: 3. Lower ratings listed above: 1.
 ```

@@ -58,7 +58,8 @@
     "prettier:check": "prettier --check .",
     "check:audit": "node scripts/check-audit.mjs",
     "check:action-pins": "node scripts/check-action-pins.mjs",
-    "check:build-chain": "npm run check:audit && npm run check:action-pins"
+    "check:build-chain": "npm run check:audit && npm run check:action-pins",
+    "check:package-advisories": "node scripts/check-package-advisories.mjs . examples/chat-demo examples/rsc-fixture"
   },
   "peerDependencies": {
     "react": "^19.0.0",
