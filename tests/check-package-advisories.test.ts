@@ -9,6 +9,7 @@ type Installed = {
   version: string;
   repository: string;
   dev?: boolean;
+  optional?: boolean;
   absent?: boolean;
 };
 type Answer = { status?: number; body: unknown };
@@ -48,16 +49,21 @@ const affects = (name: string, range: string, fixed: string) => ({
 });
 
 // Each tree is one directory of the npm script: a lockfile, and the package.json npm ci would install for each entry.
-const lay = (root: string, trees: Installed[][]): void => {
+// A null tree is a directory with no lockfile at all.
+const lay = (root: string, trees: (Installed[] | null)[]): void => {
   directories.forEach((directory, index) => {
     const tree = join(root, directory);
     const packages = trees[index] ?? [];
-    const entries = packages.map(({ name, version, dev }) => [
+    const entries = packages.map(({ name, version, dev, optional }) => [
       `node_modules/${name}`,
-      { version, ...(dev === true ? { dev } : {}) },
+      { version, ...(dev === true ? { dev } : {}), ...(optional === true ? { optional } : {}) },
     ]);
 
     mkdirSync(tree, { recursive: true });
+
+    if (trees[index] === null) {
+      return;
+    }
     writeFileSync(
       join(tree, "package-lock.json"),
       JSON.stringify({ lockfileVersion: 3, packages: { "": {}, ...Object.fromEntries(entries) } })
@@ -100,12 +106,21 @@ const standIn = (root: string, answers: Record<string, Answer>): string => {
 
 const linesOf = (text: string): string[] => text.split("\n").filter((line) => line !== "");
 
-const run = (trees: Installed[][], answers: Record<string, Answer> = {}) => {
+const run = (
+  trees: (Installed[] | null)[],
+  answers: Record<string, Answer> = {},
+  files: Record<string, string> = {}
+) => {
   const root = mkdtempSync(join(tmpdir(), "package-advisories-"));
   const env = { ...process.env };
 
   workspaces.push(root);
   lay(root, trees);
+
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
   delete env.GITHUB_TOKEN;
   const result = spawnSync(
     process.execPath,
@@ -300,5 +315,132 @@ it("lists the packages whose package.json names no GitHub repository, whose advi
     ],
     stderr: [],
     asked: ["nodejs/undici", "vitejs/vite", "vercel/next.js"],
+  });
+});
+
+it("stops with exit status 1, naming the lockfile, when one of the three directories holds no package-lock.json", () => {
+  expect(run([[UNDICI], [VITE], null])).toEqual({
+    status: 1,
+    stdout: [],
+    stderr: [
+      line(
+        "examples/rsc-fixture/package-lock.json does not exist; run this where npm ci installed"
+      ),
+    ],
+    asked: [],
+  });
+});
+
+it("counts an optional package that is not installed, such as one built for another platform, as unread without failing", () => {
+  const fsevents = {
+    name: "fsevents",
+    version: "2.3.3",
+    repository: "fsevents/fsevents",
+    optional: true,
+    absent: true,
+  };
+
+  expect(run([[UNDICI, fsevents], [VITE], [NEXT]])).toEqual({
+    status: 0,
+    stdout: [
+      line("optional packages not installed on this machine, whose advisories are not read: 1."),
+      line(
+        "no advisory rated high or critical covers an installed version. Packages read: 3, from GitHub repositories: 3, in lockfiles: 3."
+      ),
+    ],
+    stderr: [],
+    asked: ["nodejs/undici", "vitejs/vite", "vercel/next.js"],
+  });
+});
+
+it("reports a repository GitHub answers with 404 as having no public repository, without failing", () => {
+  expect(run([[UNDICI], [VITE], [NEXT]], { [NEXT.repository]: { status: 404, body: {} } })).toEqual(
+    {
+      status: 0,
+      stdout: [
+        line(
+          "vercel/next.js: GitHub has no such public repository, so it publishes no advisory for next 16.4.6."
+        ),
+        line(
+          "no advisory rated high or critical covers an installed version. Packages read: 3, from GitHub repositories: 3, in lockfiles: 3."
+        ),
+      ],
+      stderr: [],
+      asked: ["nodejs/undici", "vitejs/vite", "vercel/next.js"],
+    }
+  );
+});
+
+it("quotes a range it cannot read, failing on one rated high or critical and listing a lower one", () => {
+  const answers = {
+    [VITE.repository]: {
+      body: [
+        advisory(
+          "GHSA-2222-2222-2222",
+          "medium",
+          VITE.repository,
+          affects("vite", "every release", "8.3.9")
+        ),
+      ],
+    },
+    [NEXT.repository]: {
+      body: [
+        advisory(
+          "GHSA-5555-5555-5555",
+          "high",
+          NEXT.repository,
+          affects("next", "unparseable range", "16.5.2")
+        ),
+      ],
+    },
+  };
+
+  expect(run([[UNDICI], [VITE], [NEXT]], answers)).toEqual({
+    status: 1,
+    stdout: [
+      line(
+        'medium: vite 8.3.7 in examples/chat-demo/package-lock.json, build only - GHSA-2222-2222-2222, published 2026-12-15 in vitejs/vite, names a range this check cannot read, "every release": https://github.com/vitejs/vite/security/advisories/GHSA-2222-2222-2222'
+      ),
+    ],
+    stderr: [
+      line(
+        'high: next 16.4.6 in examples/rsc-fixture/package-lock.json, shipped - GHSA-5555-5555-5555, published 2026-12-15 in vercel/next.js, names a range this check cannot read, "unparseable range": https://github.com/vercel/next.js/security/advisories/GHSA-5555-5555-5555'
+      ),
+      line(`advisories rated high or critical whose range this check cannot read: 1. ${CLOSING}`),
+    ],
+    asked: ["nodejs/undici", "vitejs/vite", "vercel/next.js"],
+  });
+});
+
+it("fails on an advisory rated high with no fixed release named, even when .github/audit-acknowledgements.json acknowledges it", () => {
+  const answers = {
+    [NEXT.repository]: {
+      body: [
+        advisory("GHSA-6666-6666-6666", "high", NEXT.repository, affects("next", ">= 16.0.0", "")),
+      ],
+    },
+  };
+  const acknowledged = JSON.stringify([
+    {
+      advisory: "GHSA-6666-6666-6666",
+      package: "next",
+      why: "triaged, not reachable from this package",
+      expires: "2099-01-01",
+      acknowledged_by: "a maintainer",
+    },
+  ]);
+
+  expect(
+    run([[UNDICI], [VITE], [NEXT]], answers, {
+      ".github/audit-acknowledgements.json": acknowledged,
+    })
+  ).toMatchObject({
+    status: 1,
+    stderr: [
+      line(
+        "high: next 16.4.6 in examples/rsc-fixture/package-lock.json, shipped - GHSA-6666-6666-6666, published 2026-12-15 in vercel/next.js, with no fixed version named: https://github.com/vercel/next.js/security/advisories/GHSA-6666-6666-6666"
+      ),
+      line(`advisories rated high or critical that cover an installed version: 1. ${CLOSING}`),
+    ],
   });
 });

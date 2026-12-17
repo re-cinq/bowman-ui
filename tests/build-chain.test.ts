@@ -209,12 +209,18 @@ it("installs both examples, then runs check:package-advisories over the three tr
   };
   const mondayOrByHand =
     "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'";
+  const check = "Each package's own advisories (high and above)";
 
   expect({
     triggers: { schedule: ci.on.schedule, byHand: "workflow_dispatch" in ci.on },
     script: scripts["check:package-advisories"],
     before: buildChain.steps.slice(-4, -2).map((step) => step.run),
     last: buildChain.steps.slice(-2),
+    environments: {
+      workflow: "env" in ci,
+      job: "env" in buildChain,
+      steps: buildChain.steps.filter((step) => "env" in step).map((step) => step.name),
+    },
   }).toEqual({
     triggers: { schedule: [{ cron: "0 7 * * 1" }], byHand: true },
     script: "node scripts/check-package-advisories.mjs . examples/chat-demo examples/rsc-fixture",
@@ -226,12 +232,13 @@ it("installs both examples, then runs check:package-advisories over the three tr
         run: "npm ci --no-fund --no-audit --ignore-scripts --prefix examples/chat-demo\nnpm ci --no-fund --no-audit --ignore-scripts --prefix examples/rsc-fixture\n",
       },
       {
-        name: "Each package's own advisories (high and above)",
+        name: check,
         if: mondayOrByHand,
         env: { GITHUB_TOKEN: "${{ github.token }}" },
         run: "npm run check:package-advisories",
       },
     ],
+    environments: { workflow: false, job: false, steps: [check] },
   });
 });
 
