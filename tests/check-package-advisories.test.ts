@@ -600,7 +600,7 @@ it("counts a version as covered when one vulnerability of an advisory holds it, 
   });
 });
 
-it("clears a version that has reached a fixed release of its own major line, or passed every fix when its line has none, however the range is written", () => {
+it("clears a version that has reached the fix of its own minor line, or every fix named when neither its minor nor its major line has one, however the range is written", () => {
   const answers = {
     [UNDICI.repository]: {
       body: [
