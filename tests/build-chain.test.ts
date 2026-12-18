@@ -255,8 +255,8 @@ it("keeps check-package-advisories.mjs byte-identical to the HAL Engine commit i
       .digest("hex"),
   }).toEqual({
     header:
-      "// Issue 463: copied unmodified from re-cinq/HALEngine@26e6d60189c0 scripts/check-package-advisories.mjs - no shared CI package exists, so the duplication is deliberate.",
-    sha256: "510add6224c98a2cfe02525e62f8e6bf22f354088d26117071f25b65b35588ec",
+      "// Issue 468: copied unmodified from re-cinq/HALEngine@2a0b7b3d9593 scripts/check-package-advisories.mjs - no shared CI package exists, so the duplication is deliberate.",
+    sha256: "fa87bb0ec2727b9364a607b22ded17d9660b464b8b8d8b22d77215d665afdfd7",
   });
 });
 
