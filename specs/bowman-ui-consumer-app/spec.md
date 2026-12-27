@@ -515,10 +515,10 @@ result ([validated by @0cced61d](../../.github/workflows/publish.yml#L101)).
 - `tsconfig.json` excludes `examples/`
   ([validated by @a5a94ead](../../tsconfig.json#L17)).
 - The coverage `include` still scopes to `src/**` at the unchanged
-  100/100/100/100 thresholds ([validated by @6a4e44f3](../../vitest.config.ts#L26));
+  100/100/100/100 thresholds ([validated by @6a4e44f3](../../vitest.config.ts#L32));
   vitest's `exclude` gains `examples/**` so the Playwright suite - which
   matches the default spec glob - never runs under vitest
-  ([validated by @a1299aae](../../vitest.config.ts#L12)).
+  ([validated by @b99e860d](../../vitest.config.ts#L13)).
 - `npm pack --dry-run` ships `dist/`, `package.json`, `LICENSE`, `README.md`,
   `THIRD-PARTY-NOTICES.md` and nothing else, now executable-asserted on every
   consumer run ([validated by @9e840219](../../scripts/consumer-app.sh#L60)).
