@@ -267,6 +267,13 @@ export default [
       "re-lint/prefer-early-return": "error",
     },
   },
+  // docs/design-notes.md § Lint guardrails decision 16: a test raises no
+  // timeout of its own.
+  {
+    files: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+    plugins: { "re-lint": reLint },
+    rules: { "re-lint/no-test-timeout-override": "error" },
+  },
   // docs/design-notes.md § Lint guardrails decision 6: styling lives in the
   // stylesheet. The package's rule replaced bowman's port on 2026-09-08 once
   // the committed fixtures proved it honours the same shapes, the

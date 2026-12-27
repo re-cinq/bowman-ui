@@ -1502,6 +1502,16 @@ Considered and rejected:
   eventual fix. `no-inline-styles` passed the same probe and moved
   (decision 6).
 
+16. **A test raises no timeout of its own.** `re-lint/no-test-timeout-override`
+    (plugin 1.16.0) is an error for every test file under `src/` and `tests/`:
+    a timeout above 5 s as the last argument or `timeout` option of an `it`, a
+    `describe` or a hook fails lint. The 13 that existed (30, 60 and 120
+    seconds in `tests/lore-run-test.test.ts` and `tests/tailwind-build.test.ts`)
+    were measured on 2026-12-27: the slowest of those tests takes 1.1 s and the
+    hook that runs two real Tailwind builds takes under a second. A raised
+    limit only hides a wait nobody meant, so a test that needs more than
+    Vitest's default removes the wait instead.
+
 ## Lore test ingest
 
 `.github/workflows/lore-tests.yml` runs this repository's own suite through the
