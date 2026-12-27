@@ -66,7 +66,7 @@ describe("the README's two lines against a real Tailwind v4 build", () => {
 
   beforeAll(() => {
     ({ withSource, withoutSource, cleanup } = buildConsumer());
-  }, 120000);
+  });
 
   afterAll(() => {
     cleanup();

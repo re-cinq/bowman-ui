@@ -321,9 +321,9 @@ reachable the same way `consumer` is, as a `package.json` script
 - `tsconfig.json` still excludes `examples/`
   ([validated by @a5a94ead](../../tsconfig.json#L17)).
 - Coverage still scopes to `src/**` at the unchanged 100/100/100/100
-  thresholds ([validated by @6a4e44f3](../../vitest.config.ts#L26)); vitest's
+  thresholds ([validated by @6a4e44f3](../../vitest.config.ts#L32)); vitest's
   `exclude` already covered `examples/**`
-  ([validated by @a1299aae](../../vitest.config.ts#L12)).
+  ([validated by @b99e860d](../../vitest.config.ts#L13)).
 - `npm pack --dry-run` ships `dist/`, `package.json`, `LICENSE`, `README.md`,
   `THIRD-PARTY-NOTICES.md` and nothing from `examples/`, executable-asserted on
   every consumer run ([validated by @9e840219](../../scripts/consumer-app.sh#L60)).
@@ -331,7 +331,7 @@ reachable the same way `consumer` is, as a `package.json` script
   `next-env.d.ts` and `tsconfig.tsbuildinfo` are git-ignored
   ([validated by @4ec227bf](../../.gitignore#L6), through
   [L8@1d8418e8](../../.gitignore#L8)), `.next/` and `next-env.d.ts` are also
-  eslint-ignored ([validated by @4ec227bf](../../eslint.config.mjs#L356)), and the tar
+  eslint-ignored ([validated by @4ec227bf](../../eslint.config.mjs#L363)), and the tar
   copy excludes them ([validated by @38be0807](../../scripts/pack-to-temp.sh#L25)).
 - docs/design-notes.md decision 4's "not a dependency anywhere" bullet names
   the one exception in place, so the decision does not contradict the

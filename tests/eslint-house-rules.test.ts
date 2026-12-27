@@ -22,6 +22,7 @@ const lint = (): LintResult[] =>
     `${fixtureDir}/no-inline-styles/violation.tsx`,
     `${fixtureDir}/default-export/component.tsx`,
     `${fixtureDir}/house-style/violation.ts`,
+    `${fixtureDir}/no-test-timeout-override/violation.test.ts`,
     `${fixtureDir}/clean/clean.tsx`,
   ]);
 
@@ -152,6 +153,15 @@ describe("the house-rule lint guardrails", () => {
     expect(
       messagesFor(results, `no-inline-styles${sep}violation.tsx`).map((m) => m.ruleId)
     ).toContain("re-lint/no-inline-styles");
+  });
+
+  it("a test with a 60000 ms timeout fails with re-lint/no-test-timeout-override", () => {
+    expect(
+      reportedBy(
+        `no-test-timeout-override${sep}violation.test.ts`,
+        "re-lint/no-test-timeout-override"
+      )
+    ).toEqual([reported(3, "Timeout of 60000 ms is above the 5000 ms limit")]);
   });
 
   it("a default export in the component-overlay glob fails with the no-default-export message", () => {

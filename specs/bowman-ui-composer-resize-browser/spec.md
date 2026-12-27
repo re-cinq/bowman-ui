@@ -175,8 +175,8 @@ anchor.
 ## Gates preserved
 
 - `npm run test:coverage` passes at the unchanged 100/100/100/100 thresholds
-  ([validated by @6a4e44f3](../../vitest.config.ts#L26)); the Playwright suite stays
-  excluded from vitest ([validated by @a1299aae](../../vitest.config.ts#L12)).
+  ([validated by @6a4e44f3](../../vitest.config.ts#L32)); the Playwright suite stays
+  excluded from vitest ([validated by @b99e860d](../../vitest.config.ts#L13)).
 - `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and
   `npm run prettier:check` pass, and `npm run consumer` exits 0 from a clean
   `npm ci`.

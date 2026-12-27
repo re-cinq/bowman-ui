@@ -9,7 +9,13 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     // examples/chat-demo's Playwright suite matches the default spec glob but
     // runs under Playwright inside scripts/consumer-app.sh, never under vitest.
-    exclude: [...configDefaults.exclude, "examples/**", "**/.claude/**"],
+    exclude: [
+      ...configDefaults.exclude,
+      "examples/**",
+      "**/.claude/**",
+      // A lint fixture named like a test so the rule reads it; it is linted, never run.
+      "tests/fixtures/eslint-house-rules/no-test-timeout-override/**",
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**"],

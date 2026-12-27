@@ -133,21 +133,21 @@ describe("lore-run-test against a describe-nested fixture", () => {
       ambiguousId,
       `${fixtureFile}::top-level passes`,
     ]);
-  }, 30_000);
+  });
 
   it("runs the describe-nested test named by its listed id and exits 0", () => {
     const result = runInFixture(projectDir, runScriptPath, [nestedPassingId]);
 
     expect(result).toMatchObject({ status: 0 });
     expect(result.stderr).toMatch(/Tests\s+1 passed/);
-  }, 30_000);
+  });
 
   it("exits 1 when the selected describe-nested test fails", () => {
     const result = runInFixture(projectDir, runScriptPath, [nestedFailingId]);
 
     expect(result).toMatchObject({ status: 1 });
     expect(result.stderr).toMatch(/Tests\s+1 failed/);
-  }, 30_000);
+  });
 
   // The `coverage_format: lcov` contract: the report goes to stdout and Vitest's
   // own summary must not, because lore-code-trace parses stdout as lcov. The
@@ -164,14 +164,14 @@ describe("lore-run-test against a describe-nested fixture", () => {
     for (const line of lines) {
       expect(line).toMatch(/^(TN:|SF:|DA:|FN|LF:|LH:|BR[DFH]|end_of_record)/);
     }
-  }, 30_000);
+  });
 
   it("exits 1 naming the count when the selector matches two tests", () => {
     const result = runInFixture(projectDir, runScriptPath, [ambiguousId]);
 
     expect(result).toMatchObject({ status: 1 });
     expect(result.stderr).toContain(`selector matched 2 tests, expected 1: ${ambiguousId}`);
-  }, 30_000);
+  });
 
   it("exits 1 naming the count when the selector matches no test", () => {
     const selector = `${fixtureFile}::outer suite inner (group) passes with {braces} and a $ sign`;
@@ -179,7 +179,7 @@ describe("lore-run-test against a describe-nested fixture", () => {
 
     expect(result).toMatchObject({ status: 1 });
     expect(result.stderr).toContain(`selector matched 0 tests, expected 1: ${selector}`);
-  }, 30_000);
+  });
 
   // lore-code-trace groups the listed tests by file and passes the bare file as
   // the selector, so a path with no :: runs the whole file rather than erroring.
@@ -190,7 +190,7 @@ describe("lore-run-test against a describe-nested fixture", () => {
     expect(result).toMatchObject({ status: 1 });
     expect(result.stderr).toMatch(/Tests\s+1 failed \| 4 passed/);
     expect(result.stderr).not.toContain("selector matched");
-  }, 30_000);
+  });
 
   it("exits 1 naming the count when a whole-file selector matches no test", () => {
     const result = runInFixture(projectDir, runScriptPath, ["tests/absent.test.mjs"]);
@@ -199,7 +199,7 @@ describe("lore-run-test against a describe-nested fixture", () => {
     expect(result.stderr).toContain(
       "selector matched 0 tests, expected at least 1: tests/absent.test.mjs"
     );
-  }, 30_000);
+  });
 
   it("exits 2 with usage without a selector", () => {
     expectUsageError(run());
@@ -220,7 +220,7 @@ describe("lore-run-test against a describe-nested fixture", () => {
     } finally {
       rmSync(join(projectDir, "tests/nested-two.test.mjs"));
     }
-  }, 30_000);
+  });
 });
 
 // The build the scripts share is skipped when dist is already newer than every
@@ -288,7 +288,7 @@ describe("the shared build gate", () => {
       status: 0,
     });
     expect(buildCount()).toBe(1);
-  }, 60_000);
+  });
 
   // The helper treats dist/styles.css as proof that a build COMPLETED, which
   // holds only while copying the stylesheet is the build's LAST step: `rm -rf
@@ -319,7 +319,7 @@ describe("the shared build gate", () => {
       status: 0,
     });
     expect(buildCount()).toBe(2);
-  }, 60_000);
+  });
 
   it("rebuilds when the stylesheet the build writes last is missing", () => {
     rmSync(join(projectDir, "dist", "styles.css"));
@@ -329,5 +329,5 @@ describe("the shared build gate", () => {
     });
     expect(buildCount()).toBe(3);
     expect(existsSync(join(projectDir, "dist", "styles.css"))).toBe(true);
-  }, 60_000);
+  });
 });
