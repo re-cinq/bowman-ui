@@ -331,7 +331,7 @@ reachable the same way `consumer` is, as a `package.json` script
   `next-env.d.ts` and `tsconfig.tsbuildinfo` are git-ignored
   ([validated by @4ec227bf](../../.gitignore#L6), through
   [L8@1d8418e8](../../.gitignore#L8)), `.next/` and `next-env.d.ts` are also
-  eslint-ignored ([validated by @4ec227bf](../../eslint.config.mjs#L356)), and the tar
+  eslint-ignored ([validated by @4ec227bf](../../eslint.config.mjs#L363)), and the tar
   copy excludes them ([validated by @38be0807](../../scripts/pack-to-temp.sh#L25)).
 - docs/design-notes.md decision 4's "not a dependency anywhere" bullet names
   the one exception in place, so the decision does not contradict the
